@@ -293,16 +293,21 @@ export function onGetHeaderControls(app, controls) {
  * @param {object[]} entries
  */
 export function onGetRollTableContextOptions(app, entries) {
+  // Both key sets: 13 reads name/condition/callback, 14 label/visible/onClick (the old keys warn there, removal in 16)
+  const roll = async li => {
+    const element = (li instanceof HTMLElement) ? li : li?.[0];
+    const id = element?.dataset.entryId ?? element?.dataset.documentId;
+    const pack = (typeof app?.collection?.getDocument === "function") && app.collection.metadata ? app.collection : null;
+    const table = pack ? await pack.getDocument(id) : game.tables.get(id);
+    if ( table ) await openLootRoll(table);
+  };
   entries.push({
     name: "SLL.Table.roll",
+    label: "SLL.Table.roll",
     icon: `<i class="fa-solid fa-sack"></i>`,
     condition: () => game.user.isGM,
-    callback: async li => {
-      const element = (li instanceof HTMLElement) ? li : li?.[0];
-      const id = element?.dataset.entryId ?? element?.dataset.documentId;
-      const pack = (typeof app?.collection?.getDocument === "function") && app.collection.metadata ? app.collection : null;
-      const table = pack ? await pack.getDocument(id) : game.tables.get(id);
-      if ( table ) await openLootRoll(table);
-    }
+    visible: () => game.user.isGM,
+    callback: roll,
+    onClick: (_event, li) => roll(li)
   });
 }

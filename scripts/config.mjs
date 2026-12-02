@@ -10,7 +10,7 @@ export const MODULE_ID = "sephrals-loot-ledger";
 export const TEMPLATES = `modules/${MODULE_ID}/templates`;
 
 /** The Foundry versions the module was verified against (see the self-test). */
-export const TESTED_VERSIONS = {core: "14.371", crucible: "0.11.3", dnd5e: "6.1.2", pf2e: "8.7.2", "item-piles": "3.3.4"};
+export const TESTED_VERSIONS = {core: "14.371", crucible: "0.12.0", dnd5e: "6.1.2", pf2e: "8.7.2", "item-piles": "3.3.4"};
 
 /**
  * Read a setting of this module.

@@ -1,8 +1,10 @@
 /**
- * Crucible (0.11). Coins are one amount in copper on heroes and adversaries. Physical items are weapons, armor,
+ * Crucible (0.11, 0.12). Coins are one amount in copper on heroes and adversaries. Physical items are weapons, armor,
  * accessories, consumables, tools, loot and schematics; natural weapons and armor stay with their creature.
  * Things to reset when an item changes hands: equipped, invested and dropped, and the flag which makes adversary gear
- * scale with the owner's level (an adversary sword would otherwise change its quality when the hero levels up).
+ * scale with the owner's level (an adversary sword would otherwise change its quality when the hero levels up). Crucible
+ * 0.12 dropped that flag (granted items scale by their ids) and records hand made changes in flags.crucible.customized,
+ * which is bookkeeping and does not keep two otherwise equal items from stacking.
  * Equipping and unequipping is an action with AP costs in combat, so players cannot hand over equipped gear then.
  */
 
@@ -106,13 +108,24 @@ export class CrucibleAdapter extends BaseAdapter {
     return data;
   }
 
+  /**
+   * The item data compared for stacking, without Crucible's record of hand made changes (0.12).
+   * @param {object} data
+   * @returns {object}
+   */
+  #compare(data) {
+    const copy = stackCompare(data, this);
+    if ( copy.flags?.crucible ) delete copy.flags.crucible.customized;
+    return copy;
+  }
+
   /** @override */
   findStack(target, data, filter=() => true) {
     for ( const item of target.items ) {
       if ( !filter(item) || (item.type !== data.type) || (item.name !== data.name) ) continue;
       if ( item.system.equipped || !item.system.properties?.has?.("stackable") || item.effects.size ) continue;
       if ( data.effects?.length ) continue;
-      if ( sameData(stackCompare(item.toObject(), this), stackCompare(data, this)) ) return item;
+      if ( sameData(this.#compare(item.toObject()), this.#compare(data)) ) return item;
     }
     return null;
   }

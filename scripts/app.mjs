@@ -21,6 +21,7 @@ import {askCover, gmInfo} from "./cover.mjs";
 import {hasTried} from "./cover-logic.mjs";
 import {report, request} from "./transport.mjs";
 import {markUsed} from "./usage.mjs";
+import {renderTip, tipUsed} from "./tips.mjs";
 
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
 
@@ -356,6 +357,7 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    renderTip(this.element.querySelector(".window-content"), MODULE_ID, {app: this});
     // Search in the lists, without a redraw
     for ( const input of this.element.querySelectorAll("input[data-filter]") ) {
       const key = input.dataset.filter;
@@ -729,6 +731,7 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
     const result = await addWish({text: input.value});
     LootLedger.#wishNotice(result);
     if ( result === "added" ) {
+      tipUsed(MODULE_ID, "wishAdded");
       this.wishDraft = "";
       input.value = "";
     }

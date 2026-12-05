@@ -248,7 +248,7 @@
       "dropOwn": "Drop items from your own character here.",
       "lootOff": "The loot table is switched off.",
       "fundOff": "The party fund is switched off.",
-      "noItemPiles": "Item Piles is not active.",
+      "noItemPiles": "The item pile module is not active.",
       "pileFailed": "The item pile did not hand anything over.",
       "noScene": "Open a scene first.",
       "nothingRolled": "Nothing to add.",
@@ -403,7 +403,7 @@
       "Stacking": "Items of the system cannot be stacked automatically.",
       "CharacterType": "The actor type of player characters from the settings does not exist.",
       "QuantityPath": "Items have no quantity at the path from the settings.",
-      "ItemPiles": "Item Piles is active, but some of its functions the Loot Ledger uses are missing. Taking from piles may not work.",
+      "ItemPiles": "The item pile module is active, but some of its functions the Loot Ledger uses are missing. Taking from piles may not work.",
       "TableResult": "Foundry's editor for table results was not found, so the quantity field is missing.",
       "CoverSecrets": "The journal with the real values of covered items is visible to players.",
       "CoverSecret": "The real values of {count} covered items are not available in this browser. If they were kept on a device, open the world in that browser."
@@ -556,7 +556,8 @@
         "cardOffer": "Card: offer to a character",
         "cardAnswered": "Card: answered offer",
         "cardSelfTest": "Card: self-test passed",
-        "cardSelfTestProblems": "Card: self-test with problems"
+        "cardSelfTestProblems": "Card: self-test with problems",
+        "tips": "Tips (Did you know?)"
       },
       "text": {
         "gm": "GM",
@@ -593,6 +594,14 @@
         "problemOne": "The loot log has an entry that does not follow the one before.",
         "problemTwo": "The party inventory has no GM owner."
       }
+    },
+    "Tips": {
+      "wish": "Put wishes on your wish list. When matching loot turns up, it gets a star.",
+      "rollTable": "\"Roll a table\" draws loot from a roll table straight into the loot list.",
+      "cover": "The mask makes an item unidentified. Players see only a description until someone identifies it.",
+      "identify": "An unidentified item? The magnifying glass tries to identify it.",
+      "merchant": "\"Sell\" sells items from the party inventory to a merchant. Haggling moves the offer up or down.",
+      "piles": "Loot lying in item piles on the map? \"From item piles\" brings it into the loot list."
     }
   }
 }

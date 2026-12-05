@@ -120,6 +120,7 @@ All options are in *Game Settings → Configure Settings → Sephral’s Loot Le
 | Identify check | The roll a character makes to identify a covered item, 1d20 by default |
 | Keep real names out of the players' data | D&D 5e only: cover items the same way as in other systems (GM) |
 | Where the real values are kept | A journal only GMs can open, or the GM's browser only (GM) |
+| Show tips (Did you know?) | A short tip at the top of the Loot Ledger window about a feature you have not used yet, for example the wish list or the merchant. *Show me* opens the right tab and points at the control, the arrow shows the next tip, the cross hides a tip for good, *No tips* switches the line off. Personal setting, nothing is sent anywhere |
 | Self test | Checks the party inventory, the log, the system support and the player characters, and names what to fix (GM) |
 | Debug file | Saves a file for bug reports, see [Debug file](#debug-file) (GM) |
 | Wish list | Players note what they look for, matching loot gets a star and a notice |

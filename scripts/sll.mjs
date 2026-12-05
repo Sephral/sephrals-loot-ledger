@@ -6,9 +6,11 @@ import {onDeleteCombat, openCollect} from "./collect.mjs";
 import {registerDebug} from "./debug.mjs";
 import {saveDebugFile} from "./debug-file.mjs";
 import {registerHubModule} from "./hub.mjs";
+import {registerTips} from "./tips.mjs";
+import {ledgerTips} from "./ledger-tips.mjs";
 import {applyModuleLanguage} from "./language.mjs";
 import {entries, verify} from "./ledger.mjs";
-import {dropLeftovers, onRenderTokenHUD, openPiles} from "./piles.mjs";
+import {dropLeftovers, onRenderTokenHUD, openPiles, pilesApi} from "./piles.mjs";
 import {noticeNewVersions, runSelfTest} from "./selftest.mjs";
 import {handleRequest, rememberLedgerItems, watchLedgerItems} from "./service.mjs";
 import {onRenderSettingsConfig, registerSettings} from "./settings.mjs";
@@ -20,13 +22,14 @@ import {addDirectoryEntries} from "./cover.mjs";
 import {registerUsage} from "./usage.mjs";
 import {sampleWindows} from "./sample-windows.mjs";
 import {openMerchant} from "./merchant.mjs";
-import {onCreateItem, onUpdateItem, onUpdateUser, rememberWishes} from "./wish.mjs";
+import {onCreateItem, onUpdateItem, onUpdateUser, rememberWishes, wishesOn} from "./wish.mjs";
 
 /** The name of the tool in the token controls. */
 const TOOL = "sll-ledger";
 
 Hooks.once("init", () => {
   registerHubModule({moduleId: MODULE_ID, tested: TESTED_VERSIONS});
+  registerTips(MODULE_ID, ledgerTips({wishesOn, pilesApi}));
   registerSettings();
   registerUsage(MODULE_ID, {
     features: ["lootClaim", "lootDistribute", "coinSplit", "stashTransfer", "itemGive", "fundCoins", "combatCollect",

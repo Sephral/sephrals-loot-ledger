@@ -248,7 +248,7 @@
       "dropOwn": "Zieh hier Gegenstände deines eigenen Charakters hinein.",
       "lootOff": "Die Beuteverteilung ist abgeschaltet.",
       "fundOff": "Die Gruppenkasse ist abgeschaltet.",
-      "noItemPiles": "Item Piles ist nicht aktiv.",
+      "noItemPiles": "Das Modul für Gegenstandsstapel ist nicht aktiv.",
       "pileFailed": "Der Stapel hat nichts herausgegeben.",
       "noScene": "Öffne zuerst eine Szene.",
       "nothingRolled": "Nichts hinzuzufügen.",
@@ -403,7 +403,7 @@
       "Stacking": "Gegenstände des Systems lassen sich nicht automatisch stapeln.",
       "CharacterType": "Der Akteurtyp der Spielercharaktere aus den Einstellungen existiert nicht.",
       "QuantityPath": "Gegenstände haben unter dem Pfad aus den Einstellungen keine Menge.",
-      "ItemPiles": "Item Piles ist aktiv, aber einige Funktionen, die das Beutebuch nutzt, fehlen. Das Nehmen aus Stapeln funktioniert vielleicht nicht.",
+      "ItemPiles": "Das Modul für Gegenstandsstapel ist aktiv, aber einige Funktionen, die das Beutebuch nutzt, fehlen. Das Nehmen aus Stapeln funktioniert vielleicht nicht.",
       "TableResult": "Foundrys Editor für Tabellenergebnisse wurde nicht gefunden, das Mengenfeld fehlt deshalb.",
       "CoverSecrets": "Das Journal mit den echten Werten verhüllter Gegenstände ist für Spieler sichtbar.",
       "CoverSecret": "Die echten Werte von {count} verhüllten Gegenständen sind in diesem Browser nicht vorhanden. Lagen sie auf einem Gerät, öffne die Welt in diesem Browser."
@@ -556,7 +556,8 @@
         "cardOffer": "Karte: Angebot an eine Figur",
         "cardAnswered": "Karte: beantwortetes Angebot",
         "cardSelfTest": "Karte: Selbsttest bestanden",
-        "cardSelfTestProblems": "Karte: Selbsttest mit Problemen"
+        "cardSelfTestProblems": "Karte: Selbsttest mit Problemen",
+        "tips": "Tipps (Wusstest du?)"
       },
       "text": {
         "gm": "SL",
@@ -593,6 +594,14 @@
         "problemOne": "Im Beuteprotokoll steht ein Eintrag, der nicht zum vorherigen passt.",
         "problemTwo": "Das Gruppenlager hat keinen SL als Besitzer."
       }
+    },
+    "Tips": {
+      "wish": "Setz Wünsche auf deine Wunschliste. Taucht passende Beute auf, bekommt sie einen Stern.",
+      "rollTable": "„Tabelle würfeln“ würfelt Beute aus einer Zufallstabelle direkt in die Beuteliste.",
+      "cover": "Die Maske macht einen Gegenstand unbestimmt. Die Spieler sehen nur eine Beschreibung, bis ihn jemand bestimmt.",
+      "identify": "Ein unbestimmter Gegenstand? Mit der Lupe versuchst du, ihn zu bestimmen.",
+      "merchant": "„Verkaufen“ verkauft Gegenstände aus dem Gruppeninventar an einen Händler. Beim Feilschen wird das Angebot besser oder schlechter.",
+      "piles": "Liegt Beute in Stapeln auf der Karte? „Aus Stapeln“ holt sie in die Beuteliste."
     }
   }
 }

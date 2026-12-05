@@ -8,6 +8,7 @@
 
 import {MODULE_ID, generation, t} from "./config.mjs";
 import {debugTrace, payloadInfo, resultInfo} from "./trace.mjs";
+import {tipUsedByRequest} from "./tip-requests.mjs";
 
 /** The query name. */
 const QUERY = `${MODULE_ID}.request`;
@@ -60,6 +61,18 @@ export function requestRoute() {
  * @returns {Promise<object>}   {ok: true, ...} or {ok: false, error}
  */
 export async function request(action, payload={}) {
+  const result = await send(action, payload);
+  if ( result?.ok ) tipUsedByRequest(action);
+  return result;
+}
+
+/**
+ * Send a request by the route that fits and trace it.
+ * @param {string} action
+ * @param {object} payload
+ * @returns {Promise<object>}
+ */
+async function send(action, payload) {
   const started = Date.now();
   const route = requestRoute();
   const trace = (result, extra={}) => {

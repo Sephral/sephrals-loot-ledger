@@ -19,6 +19,7 @@ import {collectContent, collectSection} from "./collect.mjs";
 import {pileSection, pilesContent} from "./piles.mjs";
 import {selfTestBody} from "./selftest.mjs";
 import {sampleLedger} from "./sample-data.mjs";
+import {tipListHtml} from "./tips.mjs";
 import {markSample, openSampleChat, openSampleHtml, sampleActions, sampleBlocked, sampleCast, sampleId} from "./samples.mjs";
 
 // Actions of the windows that only look
@@ -357,6 +358,8 @@ export function sampleWindows() {
     merchant("merchant", {picked: ["s1", "s4", "s2"], haggle: true}),
     merchant("merchantSplit", {picked: ["s6"], split: true}),
     merchant("merchantEmpty", {empty: true}),
+    {id: "tips", group: windows, label: label("tips"),
+      open: () => openSampleHtml({moduleId: MODULE_ID, id: "tips", title: label("tips"), width: 560, body: () => tipListHtml(MODULE_ID)})},
     {id: "lootRoll", group: windows, label: label("lootRoll"),
       open: () => openWindow(SampleLootRoll, "lootRoll", options => new SampleLootRoll(options), [], {position: {height: "auto"}})},
 

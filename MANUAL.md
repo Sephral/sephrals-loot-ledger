@@ -196,7 +196,7 @@ For bug reports the GM can save a debug file, one file for all of Sephral’s mo
 * the Loot Ledger messages among the latest 50 chat messages, or the one message, with what each one refers to and whether its request is still open,
 * the recent requests to the GM this browser sent or handled: action, way, result and duration. Item data and notes are left out, only ids and sizes are kept.
 
-The file contains chat text and whispers. Check it before you share it.
+It starts with a short summary and also lists where the world runs, the errors and warnings of the session from every source and the core and system settings the module depends on. The file contains chat text, whispers and error messages. Check it before you share it.
 
 ## Sephral’s Modules
 

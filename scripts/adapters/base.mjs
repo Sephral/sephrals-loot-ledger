@@ -182,6 +182,24 @@ export class BaseAdapter {
   }
 
   /**
+   * The capacity line of a character ("carries 12 of 40") in the unit and number format of the system, or null for the
+   * default text of the module.
+   * @param {{value: number, max: number}} capacity
+   * @returns {string|null}
+   */
+  capacityText(capacity) {
+    return null;
+  }
+
+  /**
+   * The localization key of the hint above the haggle button.
+   * @type {string}
+   */
+  get haggleHintKey() {
+    return "SLL.Merchant.haggleHint";
+  }
+
+  /**
    * The name of an item as players may see it.
    * @param {Item} item
    * @returns {string}

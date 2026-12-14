@@ -46,7 +46,7 @@
             </select>
             <button type="button" data-action="roll" {{#unless canRoll}}disabled{{/unless}}><i class="fa-solid fa-dice-d20" inert></i> {{localize "SLL.Merchant.roll"}}</button>
           </div>
-          <p class="hint">{{localize "SLL.Merchant.haggleHint" limit=limit}}</p>
+          <p class="hint">{{localize hintKey limit=limit}}</p>
         </div>
         {{#if haggle}}<p class="sll-haggle-result {{#if (gt haggle.adjust 0)}}good{{else if (lt haggle.adjust 0)}}bad{{/if}}"><i class="fa-solid fa-handshake" inert></i> {{haggle.text}}</p>{{/if}}
       </div>

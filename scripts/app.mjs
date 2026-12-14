@@ -299,8 +299,8 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
           return row;
         });
       context.purse = a.formatCoins(a.coinsBase(acting));
-      context.capacity = capacity ? t("SLL.Stash.capacity", {value: Math.round(capacity.value * 10) / 10,
-        max: Math.round(capacity.max * 10) / 10}) : "";
+      context.capacity = capacity ? (a.capacityText(capacity) ?? t("SLL.Stash.capacity", {value: Math.round(capacity.value * 10) / 10,
+        max: Math.round(capacity.max * 10) / 10})) : "";
     }
 
     // Wish list

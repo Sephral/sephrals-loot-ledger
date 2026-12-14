@@ -265,6 +265,7 @@ class SampleMerchant extends MerchantWindow {
     const offer = offerOf(base, this.share, adjust);
     context.canHaggle = true;
     context.limit = 20;
+    context.hintKey = a.haggleHintKey ?? "SLL.Merchant.haggleHint";
     context.share = this.share = clampShare(this.share);
     context.merchant = this.merchant;
     context.hasItems = rows.length > 0;

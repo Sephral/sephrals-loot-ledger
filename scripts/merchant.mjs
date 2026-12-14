@@ -123,6 +123,7 @@ export class MerchantWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const limit = Number(setting("merchantHaggleLimit")) || 0;
     context.canHaggle = a.canHaggle && (limit > 0) && (members.length > 0);
     context.limit = limit;
+    context.hintKey = a.haggleHintKey ?? "SLL.Merchant.haggleHint";
     const adjust = this.haggle?.adjust ?? 0;
     const offer = offerOf(base, this.share, adjust);
     context.share = this.share;

@@ -5,6 +5,7 @@
 
 import {CrucibleAdapter} from "./crucible.mjs";
 import {Dnd5eAdapter} from "./dnd5e.mjs";
+import {Dsa41Adapter} from "./dsa41.mjs";
 import {GenericAdapter} from "./generic.mjs";
 import {Pf2eAdapter} from "./pf2e.mjs";
 
@@ -13,6 +14,7 @@ export {BaseAdapter} from "./base.mjs";
 const adapters = new Map([
   ["crucible", new CrucibleAdapter()],
   ["dnd5e", new Dnd5eAdapter()],
+  ["dsa-41", new Dsa41Adapter()],
   ["pf2e", new Pf2eAdapter()]
 ]);
 

@@ -167,11 +167,12 @@ export function describe(entry, byId) {
   }
   const keys = [];
   if ( entry.kind === "edit" ) {
+    const why = entry.ref?.known ? "known" : "edit";
     // Older entries name the change only through their places
-    if ( entry.from?.kind === "outside" ) keys.push(`SLL.Log.edit.create.${entry.to?.kind}`);
-    else if ( entry.to?.kind === "outside" ) keys.push(`SLL.Log.edit.delete.${entry.from?.kind}`);
+    if ( entry.from?.kind === "outside" ) keys.push(`SLL.Log.${why}.create.${entry.to?.kind}`);
+    else if ( entry.to?.kind === "outside" ) keys.push(`SLL.Log.${why}.delete.${entry.from?.kind}`);
     else {
-      keys.push("SLL.Log.edit.update");
+      keys.push(`SLL.Log.${why}.update`);
       Object.assign(data, {name: entry.item?.name ?? "?", old: entry.ref?.before ?? "?", new: entry.item?.quantity ?? "?"});
     }
   }

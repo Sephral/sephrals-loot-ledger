@@ -332,7 +332,7 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
     const byId = new Map(all.map(e => [e.id, e]));
     const undone = new Set(all.filter(e => e.kind === "undo").map(e => e.undoes));
     context.log = all.slice(-LOG_LIMIT).reverse().map(e => ({
-      id: e.id, seq: e.seq, kind: e.kind,
+      id: e.id, seq: e.seq, kind: e.ref?.known ? "known" : e.kind,
       time: new Date(e.time).toLocaleString(game.i18n.lang, {dateStyle: "short", timeStyle: "short"}),
       user: e.userName, text: describe(e, byId), img: e.item?.img ?? null,
       value: ((e.item?.value ?? 0) + (e.coins ?? 0)) ? a.formatCoins((e.item?.value ?? 0) + (e.coins ?? 0)) : "",

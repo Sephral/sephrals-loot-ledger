@@ -152,7 +152,7 @@ No names, chat messages, notes, dice results or other content of the world are s
 
 ## The log
 
-The log lives in the journal *Loot log*, one page per day, readable even without the module. Each entry records the time, who asked for it, what moved where and its value. The Loot Ledger also notices when the party inventory is changed directly, for example by dragging an item onto its sheet, and logs that as a change outside the module. If anybody edits the log afterwards, the line on top of the Log tab and the self test show which entry was changed.
+The log lives in the journal *Loot log*, one page per day, readable even without the module. Each entry records the time, who asked for it, what moved where and its value. The Loot Ledger also notices when the party inventory is changed directly, for example by dragging an item onto its sheet, and logs that as a change outside the module. A system, module or macro that gives a reason with its change (update option `{"sephrals-loot-ledger": {reason: "Day of travel"}}`) gets that reason in the log instead, without a chat card. If anybody edits the log afterwards, the line on top of the Log tab and the self test show which entry was changed.
 
 ## Game systems
 

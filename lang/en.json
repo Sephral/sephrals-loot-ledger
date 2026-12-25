@@ -144,6 +144,17 @@
         },
         "update": "Quantity of {name} changed outside the module: {old} → {new}"
       },
+      "known": {
+        "create": {
+          "pool": "{note}: {what} put into the loot",
+          "stash": "{note}: {what} put into the party inventory"
+        },
+        "delete": {
+          "pool": "{note}: {what} taken from the loot",
+          "stash": "{note}: {what} taken from the party inventory"
+        },
+        "update": "{note}: quantity of {name} {old} → {new}"
+      },
       "undo": "Undone: {entry}",
       "pageIntro": "Kept by the Loot Ledger. Only the GM's client writes here, and any later change shows up in the module's check.",
       "time": "Time",

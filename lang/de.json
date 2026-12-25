@@ -144,6 +144,17 @@
         },
         "update": "Menge von {name} außerhalb des Moduls geändert: {old} → {new}"
       },
+      "known": {
+        "create": {
+          "pool": "{note}: {what} in die Beute gelegt",
+          "stash": "{note}: {what} ins Gruppeninventar gelegt"
+        },
+        "delete": {
+          "pool": "{note}: {what} aus der Beute genommen",
+          "stash": "{note}: {what} aus dem Gruppeninventar genommen"
+        },
+        "update": "{note}: Menge von {name} {old} → {new}"
+      },
       "undo": "Rückgängig: {entry}",
       "pageIntro": "Geführt vom Beutebuch. Nur der Client der Spielleitung schreibt hier, und jede spätere Änderung zeigt die Prüfung des Moduls an.",
       "time": "Zeit",

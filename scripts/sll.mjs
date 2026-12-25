@@ -56,8 +56,8 @@ Hooks.once("init", () => {
   // Changes made past the module and redraws of the window
   for ( const kind of ["create", "update", "delete"] ) {
     const watch = watchLedgerItems(kind);
-    Hooks.on(`${kind}Item`, (item, changes) => {
-      watch(item, changes);
+    Hooks.on(`${kind}Item`, (item, changes, options) => {
+      watch(item, changes, options);
       if ( item.parent instanceof Actor ) scheduleRefresh();
     });
     Hooks.on(`${kind}JournalEntryPage`, page => {

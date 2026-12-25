@@ -1105,11 +1105,13 @@ async function reverse(entry) {
 
 /**
  * Hook on item changes: log changes to the ledger actor that did not come from the module (active GM only).
+ * A system or module that says why (update option `{"sephrals-loot-ledger": {reason: "Day of travel"}}`) gets its
+ * reason in the log and no chat card.
  * @param {"create"|"update"|"delete"} kind
  * @returns {Function}
  */
 export function watchLedgerItems(kind) {
-  return (item, changes) => {
+  return (item, changes, options) => {
     if ( !isLedgerActor(item.parent) ) return;
     // Every client keeps track, so a GM who becomes the active GM later knows the quantities too
     const a = adapter();
@@ -1128,8 +1130,24 @@ export function watchLedgerItems(kind) {
     }
     else entry = {kind: "edit", item: itemInfo(item, now || 1),
       from: place(kind === "create" ? "outside" : area), to: place(kind === "delete" ? "outside" : area)};
+    // New and deleted items come without changes: their options are the second argument
+    const reason = reasonOf(kind === "update" ? options : changes);
+    if ( reason ) {
+      entry.note = reason;
+      entry.ref = {...entry.ref, known: true};
+    }
     handleRequest("_edit", {entry: {...by(game.user), ...entry}}, game.user);
   };
+}
+
+/**
+ * Why another package changed the party inventory, from the options of its update.
+ * @param {object} [options]
+ * @returns {string}
+ */
+export function reasonOf(options) {
+  const reason = options?.[MODULE_ID]?.reason;
+  return (typeof reason === "string") ? reason.trim().slice(0, 80) : "";
 }
 
 /** The quantities of the ledger actor's items as the active GM saw them last, to log how a quantity changed. */
@@ -1143,7 +1161,9 @@ export function rememberLedgerItems() {
 
 ACTIONS._edit = async ({entry}, user) => {
   if ( !user.isGM ) return fail("SLL.Error.gmOnly");
-  await record([entry]);
+  // Whoever gave a reason tells the table on its own
+  if ( entry.ref?.known ) await append([entry]);
+  else await record([entry]);
   return ok();
 };
 

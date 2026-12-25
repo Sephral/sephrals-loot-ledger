@@ -101,6 +101,7 @@
   border: none;
   border-radius: 50%;
   object-fit: cover;
+  object-position: top;
 }
 
 .sll-ledger .sll-acting select {
@@ -147,12 +148,13 @@
   background: rgb(0 0 0 / 0.2);
 }
 
-.sll-ledger .sll-coins i {
-  color: #e2b54c;
+/* Mixed with the text color, so the signs stay readable in the light theme too */
+.sll-ledger .sll-coins > i {
+  color: color-mix(in srgb, #dba21f 65%, currentColor);
 }
 
 .sll-ledger .sll-check-line.ok i {
-  color: #7fd67f;
+  color: color-mix(in srgb, #46b446 65%, currentColor);
 }
 
 .sll-ledger .sll-check-line.broken {
@@ -221,6 +223,19 @@
   opacity: 0.6;
 }
 
+/* The name of a thing keeps its room: in a narrow window the buttons move below it */
+.sll-ledger .sll-loot {
+  flex-wrap: wrap;
+}
+
+.sll-ledger .sll-loot .sll-item-info {
+  flex: 1 1 150px;
+}
+
+.sll-ledger .sll-loot .sll-gm {
+  margin-left: auto;
+}
+
 .sll-ledger .sll-item img,
 .sll-ledger .sll-entry img {
   flex: 0 0 32px;
@@ -244,9 +259,13 @@
   min-width: 0;
 }
 
+/* A long name goes on in a second line: neither the name nor the number behind it gets lost */
 .sll-ledger .sll-item-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.sll-ledger .sll-item-name small {
   white-space: nowrap;
 }
 
@@ -276,7 +295,7 @@
 }
 
 .sll-ledger .sll-heavy {
-  color: #ff9f6b;
+  color: color-mix(in srgb, #f2662a 65%, currentColor);
 }
 
 .sll-ledger .sll-drop-hint {
@@ -309,6 +328,7 @@
   height: 16px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: top;
 }
 
 .sll-ledger .sll-claim.need {
@@ -352,7 +372,9 @@
 }
 
 .sll-ledger .sll-gm select {
-  width: 110px;
+  width: auto;
+  min-width: 110px;
+  max-width: 190px;
   height: 26px;
 }
 
@@ -387,6 +409,7 @@
   border-radius: 50%;
   vertical-align: middle;
   object-fit: cover;
+  object-position: top;
 }
 
 .sll-ledger .sll-balance td.negative {
@@ -414,7 +437,53 @@
   object-fit: contain;
 }
 
+/* Choosing a roll table */
+.sll-table-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sll-table-pick select[size] {
+  width: 100%;
+  height: 300px;
+  padding: 4px;
+}
+
+/* The chosen table stays marked while the search has the focus */
+.sll-table-pick option:checked {
+  background: rgb(238 155 58 / 0.35) linear-gradient(rgb(238 155 58 / 0.35), rgb(238 155 58 / 0.35));
+}
+
+.sll-table-pick select[hidden] {
+  display: none;
+}
+
+.sll-table-none {
+  height: 300px;
+  margin: 0;
+  padding: 12px 4px;
+  opacity: 0.8;
+}
+
+.sll-table-none[hidden] {
+  display: none;
+}
+
+.sll-check small {
+  opacity: 0.8;
+}
+
+/* Long lists scroll, so the button below stays in reach */
+.sll-check-list,
+.sll-collect-list {
+  max-height: min(56vh, 640px);
+  overflow-y: auto;
+}
+
 .sll-collect {
+  flex: none;
+  gap: 2px;
   margin: 0 0 6px;
   padding: 4px 8px;
 }
@@ -733,6 +802,7 @@
   border: none;
   border-radius: 50%;
   object-fit: cover;
+  object-position: top;
 }
 
 .sll-ledger .sll-merchant-footer {

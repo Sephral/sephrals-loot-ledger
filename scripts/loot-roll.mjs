@@ -27,12 +27,41 @@ export const MAX_DRAWS = 100;
  */
 
 /**
- * A formula as typed by a GM, made rollable: "2d4 × 10" and "2d4x10" become "2d4*10".
+ * A formula as typed by a GM, made rollable: "2d4 × 10" and "2d4x10" become "2d4*10", the German "2W6" becomes "2d6".
  * @param {string} text
  * @returns {string}
  */
 export function normalizeFormula(text) {
-  return String(text ?? "").trim().replace(/(\d)\s*[x×]\s*(?=\d)/gi, "$1*").replace(/\s+/g, " ");
+  return String(text ?? "").trim().replace(/\b(\d*)w(\d+)\b/gi, "$1d$2").replace(/(\d)\s*[x×]\s*(?=\d)/gi, "$1*")
+    .replace(/\s+/g, " ");
+}
+
+/** A dice roll written into a text: "[[2d6]]", "[[/r 2d6]]" or "[[/gmr 2d6 # note]]{label}". Other brackets stay. */
+const INLINE_ROLL = new RegExp("\\[\\[\\s*(?:/(?:r|roll|pr|publicroll|gmr|gmroll|br|broll|blindroll|sr|selfroll)\\s+)?"
+  + "((?:\\d*[dw]\\d+|\\d+|ceil|floor|round|min|max|[-+*/×x(),.\\s])+?)\\s*(?:#[^\\]]*)?\\]\\](?:\\{[^}]*\\})?", "gi");
+
+/**
+ * A text with its inline rolls written as plain formulas: "[[2d20]] Silver" becomes "2d20 Silver".
+ * @param {string} text
+ * @returns {string}
+ */
+export function showInline(text) {
+  return String(text ?? "").replace(INLINE_ROLL, (all, formula) => normalizeFormula(formula));
+}
+
+/**
+ * A text with its inline rolls rolled: "Plate with [[1d6]] gems" becomes "Plate with 4 gems".
+ * @param {string} text
+ * @param {(formula: string) => Promise<number>} evaluate
+ * @returns {Promise<string>}
+ */
+export async function rollInline(text, evaluate) {
+  let out = String(text ?? "");
+  for ( const match of [...out.matchAll(INLINE_ROLL)] ) {
+    const total = await resolveQuantity(match[1], evaluate);
+    if ( total !== null ) out = out.replace(match[0], () => String(total));
+  }
+  return out;
 }
 
 /**
@@ -45,23 +74,28 @@ export function plainText(html) {
     .trim();
 }
 
-/** One amount of a coin text: a dice or number expression, then the coin. */
-const COIN_PART = /\s*((?:\d*d\d+|\d+)(?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)\s*([a-zäöüß.]+)\s*(?:,|\+|&|\band\b|\bund\b)?/iy;
+/** One amount of a coin text: a dice or number expression or the number of an inline roll, then the coin. */
+const COIN_PART = /\s*(?:§(\d+)§|((?:\d*d\d+|\d+)(?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*))\s*([a-zäöüß.]+)\s*(?:,|\+|&|\band\b|\bund\b)?/iy;
 
 /**
- * Read a coin text like "3d6 gp", "2d4 × 10 gp, 5 sp" or "50 GM". The whole text must be coins, otherwise it is an
- * ordinary text result.
+ * Read a coin text like "3d6 gp", "2d4 × 10 gp, 5 sp", "50 GM" or "[[2d20]] gp". The whole text must be coins, otherwise
+ * it is an ordinary text result. A coin is known by its key, its abbreviation and its names.
  * @param {string} text
- * @param {{key: string, abbr?: string}[]} denominations
+ * @param {{key: string, abbr?: string, names?: readonly string[]}[]} denominations
  * @returns {{formula: string, key: string}[]|null}
  */
 export function parseCoinText(text, denominations) {
-  const value = normalizeFormula(plainText(text)).replace(/[.!]+$/, "");
+  // Inline rolls first: their formula ends at the brackets and may be anything Foundry rolls
+  const rolls = [];
+  const marked = plainText(text).replace(INLINE_ROLL, (all, formula) => `§${rolls.push(normalizeFormula(formula)) - 1}§`);
+  const value = normalizeFormula(marked).replace(/[.!]+$/, "");
   if ( !value || !denominations?.length ) return null;
   const units = new Map();
   for ( const d of denominations ) {
     units.set(String(d.key).toLowerCase(), d.key);
-    if ( d.abbr ) units.set(String(d.abbr).toLowerCase().replace(/\./g, ""), d.key);
+    for ( const name of [d.abbr, ...(d.names ?? [])] ) {
+      if ( name ) units.set(String(name).toLowerCase().replace(/\./g, ""), d.key);
+    }
   }
   const parts = [];
   COIN_PART.lastIndex = 0;
@@ -69,9 +103,9 @@ export function parseCoinText(text, denominations) {
     const start = COIN_PART.lastIndex;
     const match = COIN_PART.exec(value);
     if ( !match || (COIN_PART.lastIndex === start) ) return null;
-    const key = units.get(match[2].toLowerCase().replace(/\./g, ""));
+    const key = units.get(match[3].toLowerCase().replace(/\./g, ""));
     if ( !key ) return null;
-    parts.push({formula: match[1].replace(/\s+/g, ""), key});
+    parts.push({formula: (match[1] ? rolls[Number(match[1])] : match[2]).replace(/\s+/g, ""), key});
   }
   return parts.length ? parts : null;
 }
@@ -162,10 +196,10 @@ export async function drawLines(table, deps, {times=1, depth=0}={}) {
             coins += (amount ?? 0) * value;
           }
         }
-        lines.push({...base, kind: "coins", name: text, coins, include: coins > 0});
+        lines.push({...base, kind: "coins", name: showInline(text), coins, include: coins > 0});
         continue;
       }
-      lines.push({...base, kind: "text", name: text || "–", include: false});
+      lines.push({...base, kind: "text", name: (await rollInline(text, deps.evaluate)) || "–", include: false});
     }
   }
   return lines;
@@ -196,4 +230,36 @@ export function lootPayload(lines) {
   const items = lines.filter(l => l.include && (l.kind === "item") && l.uuid && (l.quantity > 0))
     .map(l => ({uuid: l.uuid, quantity: Math.floor(l.quantity)}));
   return {items, coins: summarize(lines).coins};
+}
+
+/**
+ * Does a text contain every word of a search, whatever the case?
+ * @param {string} search
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function matchesSearch(search, text) {
+  const inside = String(text ?? "").toLowerCase();
+  return String(search ?? "").toLowerCase().split(/\s+/).every(word => inside.includes(word));
+}
+
+/**
+ * Tables in groups for the choice: the world first, then each compendium, inside of them by folder. A group is named
+ * after its source and its folders.
+ * @param {{source: string, tables: {uuid: string, name: string, folders: string[]}[]}[]} sources
+ * @param {string} [lang]
+ * @returns {{label: string, tables: {uuid: string, name: string}[]}[]}
+ */
+export function groupTables(sources, lang) {
+  const compare = new Intl.Collator(lang, {numeric: true}).compare;
+  return sources.flatMap(({source, tables}) => {
+    const groups = new Map();
+    for ( const {uuid, name, folders} of tables ) {
+      const label = [source, ...folders].join(" › ");
+      if ( !groups.has(label) ) groups.set(label, []);
+      groups.get(label).push({uuid, name});
+    }
+    return [...groups].sort((a, b) => compare(a[0], b[0]))
+      .map(([label, list]) => ({label, tables: list.sort((a, b) => compare(a.name, b.name))}));
+  });
 }

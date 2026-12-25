@@ -4,7 +4,7 @@
 
 Open the Loot Ledger from the token controls on the left (scroll icon) or with the button above the actor directory. It has five tabs:
 
-* **Party inventory:** everything the group owns together, the party fund and, below it, what your character carries. *Take* moves an item to your character, *Put in* moves it into the party inventory, the hand icon gives it to another character. You can also drag items from your character sheet onto the party inventory.
+* **Party inventory:** everything the group owns together, the party fund and, below it, what your character carries. *Take* moves an item to your character and suggests one piece of a stack, *Put in* moves it into the party inventory, the hand icon gives it to another character. You can also drag items from your character sheet onto the party inventory.
 * **Loot:** what waits to be handed out. Mark *Need*, *Want* or *Pass* for your character, everybody sees who marked what. The GM collects loot from a fight, adds items and coins, splits the coins and hands everything out.
 * **Wish list:** what you and your friends are looking for, see [Wish list](#wish-list).
 * **Log:** every change, newest first, with who asked for it. The line on top shows whether the log is unchanged.
@@ -18,8 +18,8 @@ The loot table, the party fund and the balance can be switched off in the settin
 
 ## For the GM
 
-* **Collect from the fight:** when a combat ends, the module asks what the defeated leave behind (items and coins). The button on the Loot tab does the same for the running or the last fight. With the loot table switched off nothing is offered after a fight. The button then sits on the Party inventory tab and collects straight into the party inventory, coins into the party fund.
-* **Add loot:** drag items from any sheet, the sidebar, a compendium or a loot link onto the Loot tab. Items from a sheet move, everything else is copied.
+* **Collect from the fight:** when a combat ends, the module asks what the defeated leave behind (items and coins). Foes and characters nobody at the table plays count, the heroes of the players keep their things. The tick next to a name takes or leaves everything that person has. Where a game system knows the weapon of a creature only as an attack, the weapon of the same name from the compendium is offered without a tick. The button on the Loot tab does the same for the running or the last fight. With the loot table switched off nothing is offered after a fight. The button then sits on the Party inventory tab and collects straight into the party inventory, coins into the party fund.
+* **Add loot:** drag items from any sheet, the sidebar, a compendium or a loot link onto the window while the Loot tab is open. Items from a sheet move, everything else is copied.
 * **Hand out:** *Hand out* gives every claimed item to a character, following the rule in the settings, and moves the loot nobody wants into the party inventory. *Rest to the party inventory* does only the second part. You can also pick a character per item and give it directly.
 * **Coins:** *Split* shares the coins of the loot among the characters you pick. Coins can be added to the loot or the party fund, and the party fund can pay for things (an inn, a ferry, a bribe).
 * **Hand out from the party inventory:** the gift icon next to an item of the party inventory gives it to a character of your choice.
@@ -75,12 +75,12 @@ What can leak, honestly:
 
 ## Loot from roll tables
 
-The GM rolls loot from the context menu of a roll table in the sidebar or a compendium (*Roll loot*), from the table's window (*Roll loot* in its menu) or with *Roll a table* on the Loot tab. A preview window shows what was drawn:
+The GM rolls loot from the context menu of a roll table in the sidebar or a compendium (*Roll loot*), from the table's window (*Roll loot* in its menu) or with *Roll a table* on the Loot tab. That button lists the tables of the world and of every compendium you can see, grouped by folder. Type a few letters to narrow the list, a double click rolls. A preview window shows what was drawn:
 
 * **Items** come with their quantity. Change a quantity in its field, 0 leaves the item out.
-* **Coins:** text results that are only coins, like `3d6 gp`, `2d4 × 10 gp` or `50 gp, 3 sp`, become coins. The module knows the coins of the system by key and abbreviation.
+* **Coins:** text results that are only coins, like `3d6 gp`, `2d4 × 10 gp` or `50 gp, 3 sp`, become coins. The module knows the coins of the system by key and abbreviation, in some systems by name too. Inline rolls like `[[2d20]] gp` work as well.
 * **Other tables:** a result that is another table is drawn there, as often as its quantity says.
-* **Everything else** (texts, actors, journals) is shown but stays out.
+* **Everything else** (texts, actors, journals) is shown but stays out. Inline rolls inside a text are rolled.
 
 The arrow button of a line draws that line again from the table it came from, *Roll again* draws everything again, *Draws* sets how often the table is drawn (a number or a formula). The checkbox leaves a line out. *Into the loot* adds the rest in one step, the log notes the table. Items are copied, the table and its items stay as they are. With the loot table switched off, everything goes into the party inventory and the coins into the party fund.
 

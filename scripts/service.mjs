@@ -24,6 +24,9 @@ import {coverItem, markTried, readSecret, revealItem} from "./cover.mjs";
 /** Requests run one after another. */
 let queue = Promise.resolve();
 
+/** An item that goes on to somebody else is deleted at its old place: a trash bin has nothing to keep. */
+const MOVED = {sephralsMoved: true};
+
 /**
  * Usage counters by action, counted once per successful request. Answers to open requests and the module's own log
  * entries count nothing.
@@ -249,7 +252,7 @@ async function moveItem(item, quantity, target, area) {
   else operations.push({action: "create", documentName: "Item", parent: target, data: created, options: {keepId: true}});
   if ( source ) {
     if ( quantity >= total ) {
-      operations.push({action: "delete", documentName: "Item", parent: source, ids: a.deleteIds(item)});
+      operations.push({action: "delete", documentName: "Item", parent: source, ids: a.deleteIds(item), options: MOVED});
     }
     else operations.push({action: "update", documentName: "Item", parent: source,
       updates: [{_id: item.id, [qpath]: total - quantity}]});
@@ -668,6 +671,13 @@ const ACTIONS = {
         }
         log.push({...by(user), kind: "add", from: place(actor), to: place(area), item: info, ref: {itemId}});
       }
+      // What the sheet does not list as an item, a copy from a compendium
+      for ( const uuid of (source.extras ?? []) ) {
+        const item = await fromUuid(uuid);
+        if ( item instanceof Item ) {
+          await addCopy(item.toObject(), area, target, log, user, t("SLL.Reason.leftBehind", {name: actor.name}));
+        }
+      }
       // Coins: all of them, coin by coin where the system keeps them separately
       const base = (source.coins && coinArea) ? a.coinsBase(actor) : 0;
       if ( base ) {
@@ -817,7 +827,7 @@ const ACTIONS = {
     const to = {kind: "pile", uuid: pile.uuid, name: pile.name || t("SLL.Place.newPile")};
     const infos = moved.map(item => itemInfo(item, a.quantity(item) || 1));
     await applyOperations([{action: "delete", documentName: "Item", parent: ledgerActor(),
-      ids: moved.flatMap(i => a.deleteIds(i))}]);
+      ids: moved.flatMap(i => a.deleteIds(i)), options: MOVED}]);
     await record(infos.map(info => ({...by(user), kind: "move", from: place("pool"), to, item: info})));
     if ( moved.length < items.length ) return ok({notice: "SLL.Notice.pileDroppedPartly", data: {count: moved.length}});
     return ok({notice: "SLL.Notice.pileDropped", data: {count: moved.length}});
@@ -978,7 +988,7 @@ async function returnToPile(entry, item, amount) {
   if ( (await api.addItems(pile, [{item: data[0], quantity: amount}])) === false ) throw new Error("SLL.Error.cannotUndo");
   const total = a.quantity(item) || 1;
   if ( amount >= total ) await applyOperations([{action: "delete", documentName: "Item", parent: item.parent,
-    ids: a.deleteIds(item)}]);
+    ids: a.deleteIds(item), options: MOVED}]);
   else await applyOperations([{action: "update", documentName: "Item", parent: item.parent,
     updates: [{_id: item.id, [a.quantityPath]: total - amount}]}]);
 }

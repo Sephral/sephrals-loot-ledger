@@ -18,11 +18,14 @@
 import {MODULE_ID} from "../config.mjs";
 import {sameData, stackCompare, BaseAdapter} from "./base.mjs";
 import {COINS, CONTAINER_TYPES, OUNCES_PER_STONE, PHYSICAL_TYPES, capacityOf, hasQuantity, loadOf, planPay, planReceive, priceOf, resetItemState,
-  talentCheck, weightOf} from "./dsa41-logic.mjs";
+  talentCheck, weaponsOf, weightOf} from "./dsa41-logic.mjs";
 import {remapContainers} from "./pf2e-logic.mjs";
 
 /** The talent a character haggles with. */
 const HAGGLE_TALENT = "talent-ueberreden";
+
+/** The system's compendiums with weapons, the first one with the name counts. */
+const WEAPON_PACKS = ["meleeweapon", "rangedweapon"];
 
 /** What an average haggle reaches (points left over from the talent value). */
 const HAGGLE_BASELINE = 3;
@@ -108,6 +111,23 @@ export class Dsa41Adapter extends BaseAdapter {
   /** @override */
   isTransferable(item) {
     return !!item && PHYSICAL_TYPES.includes(item.type);
+  }
+
+  /**
+   * The weapon of a creature is only an attack in this system ("Keule"), it lies nowhere. The weapon of the same name from
+   * the system's compendiums stands in for it. Attacks with the body (a kick, a head butt) are in there as well, but have
+   * neither weight nor price.
+   * @override
+   */
+  async leftBehind(actor) {
+    const attacks = (actor?.items ?? []).filter(i => i.type === "creatureAttack").map(i => i.name);
+    if ( !attacks.length ) return [];
+    const weapons = [];
+    for ( const name of WEAPON_PACKS ) {
+      const pack = game.packs.get(`${game.system.id}.${name}`);
+      if ( pack ) weapons.push(...await pack.getIndex({fields: ["system.weight", "system.price"]}));
+    }
+    return weaponsOf(attacks, weapons, actor.items.filter(i => this.isTransferable(i)).map(i => i.name));
   }
 
   /** Items without a quantity count as one piece. */
@@ -218,7 +238,7 @@ export class Dsa41Adapter extends BaseAdapter {
 
   /** @override */
   denominations() {
-    return COINS.map(c => ({key: c.key, value: c.value, abbr: localizedAbbr(c)}));
+    return COINS.map(c => ({key: c.key, value: c.value, abbr: localizedAbbr(c), names: c.names}));
   }
 
   /** @override */

@@ -9,10 +9,10 @@
 
 /** The coins in the order of their worth, with the worth in kreuzers and the abbreviation the system uses. */
 export const COINS = Object.freeze([
-  {key: "ducats", value: 1000, abbr: "D"},
-  {key: "silverthalers", value: 100, abbr: "S"},
-  {key: "halers", value: 10, abbr: "H"},
-  {key: "kreuzers", value: 1, abbr: "K"}
+  {key: "ducats", value: 1000, abbr: "D", names: ["Dukaten", "Dukat", "ducat"]},
+  {key: "silverthalers", value: 100, abbr: "S", names: ["Silbertaler", "Taler", "silverthaler", "thaler", "thalers"]},
+  {key: "halers", value: 10, abbr: "H", names: ["Heller", "haler"]},
+  {key: "kreuzers", value: 1, abbr: "K", names: ["Kreuzer"]}
 ]);
 
 /** The worth of a silver thaler in kreuzers: item prices are stored in silver thalers. */
@@ -195,4 +195,27 @@ export function planPay(purse, base) {
     for ( const [key, count] of Object.entries(planReceive(coin.value - rest)) ) delta[key] += count;
   }
   return Object.fromEntries(Object.entries(delta).filter(([, n]) => n !== 0));
+}
+
+/**
+ * The weapons which stand in for the attacks of a creature: same name, something one can pick up, and not carried as an
+ * item already. The bestiary also writes "Waffe (Beispiel: Keule)", the example counts there.
+ * @param {string[]} attacks                Names of the attacks
+ * @param {Iterable<{uuid: string, name: string, img: string, system: {weight: number, price: number}}>} weapons
+ * @param {string[]} carried                Names of the items the creature carries
+ * @returns {{uuid: string, name: string, img: string}[]}
+ */
+export function weaponsOf(attacks, weapons, carried=[]) {
+  const key = name => String(name ?? "").trim().toLowerCase();
+  const own = new Set(carried.map(key));
+  const byName = new Map();
+  for ( const weapon of weapons ) {
+    const solid = (Number(weapon.system?.weight) > 0) || (Number(weapon.system?.price) > 0);
+    if ( solid && !byName.has(key(weapon.name)) ) byName.set(key(weapon.name), weapon);
+  }
+  const weaponOf = attack => key(/\(Beispiel:([^)]+)\)/i.exec(attack)?.[1] ?? attack);
+  return [...new Set(attacks.map(weaponOf))].filter(name => !own.has(name) && byName.has(name)).map(name => {
+    const {uuid, name: label, img} = byName.get(name);
+    return {uuid, name: label, img};
+  });
 }

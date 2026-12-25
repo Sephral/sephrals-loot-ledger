@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {COINS, capacityOf, hasQuantity, loadOf, planPay, planReceive, priceOf, resetItemState, talentCheck, weightOf}
-  from "../scripts/adapters/dsa41-logic.mjs";
+import {COINS, capacityOf, hasQuantity, loadOf, planPay, planReceive, priceOf, resetItemState, talentCheck, weaponsOf,
+  weightOf} from "../scripts/adapters/dsa41-logic.mjs";
 import {payout, toBase} from "../scripts/coins.mjs";
 
 const DENOMS = COINS.map(c => ({key: c.key, value: c.value, abbr: c.abbr}));
@@ -87,4 +87,15 @@ test("talent check: three dice against three attributes", () => {
   assert.equal(talentCheck([20, 20, 3], [12, 12, 12], 7).botch, true);
   assert.equal(talentCheck([1, 1, 18], [12, 12, 12], 7).points, 7);
   assert.equal(talentCheck([1, 1, 18], [12, 12, 12], 7).lucky, true);
+});
+
+test("the weapon of a creature: the item of the same name, without kicks and without what it carries", () => {
+  const weapon = (uuid, name, weight, price) => ({uuid, name, img: `${uuid}.webp`, system: {weight, price}});
+  const weapons = [weapon("m1", "Keule", 100, 15), weapon("m2", "Tritt", 0, 0), weapon("m3", "Speer", 80, 30),
+    weapon("r3", "Speer", 80, 30)];
+  assert.deepEqual(weaponsOf(["Keule", "Tritt", "Biss", " speer ", "Speer"], weapons),
+    [{uuid: "m1", name: "Keule", img: "m1.webp"}, {uuid: "m3", name: "Speer", img: "m3.webp"}]);
+  assert.deepEqual(weaponsOf(["Waffe (Beispiel: Keule)", "Keule"], weapons).map(w => w.uuid), ["m1"]);
+  assert.deepEqual(weaponsOf(["Keule"], weapons, ["keule"]), []);
+  assert.deepEqual(weaponsOf([], weapons), []);
 });

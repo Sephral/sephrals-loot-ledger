@@ -9,6 +9,7 @@
  * @property {string} key      The system's key of the coin, for example "gp"
  * @property {number} value    Worth of one coin in base units
  * @property {string} [abbr]   Abbreviation shown after the number
+ * @property {readonly string[]} [names]   Other names of the coin in texts, for example "Heller"
  */
 
 /**

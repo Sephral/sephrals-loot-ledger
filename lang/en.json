@@ -182,7 +182,8 @@
       "remainder": "rest of the split",
       "unclaimed": "nobody claimed it",
       "approved": "approved by {name}",
-      "table": "rolled on {name}"
+      "table": "rolled on {name}",
+      "leftBehind": "left behind by {name}"
     },
     "Balance": {
       "hint": "What each character took from the loot, the party inventory and the party fund, minus what they put in. Gifts between characters count for the one who receives them.",
@@ -194,7 +195,8 @@
       "ok": "OK",
       "recipient": "To",
       "amount": "Amount",
-      "amountHint": "for example 12 or 3 {coin} 5 …",
+      "amountHint": "For example 12 or 3 {coin} 5 {small}.",
+      "amountHintOne": "For example 12 {coin}.",
       "note": "Note",
       "splitTitle": "Split the coins",
       "splitHint": "The coins go in equal shares to the characters you pick. What cannot be shared goes into the party fund.",
@@ -212,7 +214,9 @@
       "hint": "Pick what the defeated leave behind. It moves into the loot, and the log notes where it came from.",
       "take": "Into the loot",
       "hintStash": "Pick what the defeated leave behind. It goes into the party inventory, and the log notes where it came from.",
-      "takeStash": "Into the party inventory"
+      "takeStash": "Into the party inventory",
+      "extra": "weapon from the compendium",
+      "all": "Take or leave everything"
     },
     "Notice": {
       "waitingApproval": "Your request waits for the GM.",
@@ -445,7 +449,10 @@
       "pick": "Roll loot on a table",
       "table": "Table",
       "pickHint": "Each result can have a quantity, set in the table. Results like 3d6 gp become coins.",
-      "none": "There are no roll tables in this world.",
+      "world": "This world",
+      "search": "Search tables",
+      "noMatch": "No table with these words.",
+      "none": "There are no roll tables in this world or its compendiums.",
       "draws": "Draws",
       "rerollAll": "Roll again",
       "rerollLine": "Draw this line again",
@@ -562,6 +569,7 @@
         "askCoinValues": "Question: worth of the coins",
         "askCover": "Question: cover an item",
         "collect": "Question: collect from the fight",
+        "pickTable": "Question: which table to roll on",
         "piles": "Question: take from item piles",
         "confirms": "Questions to confirm",
         "cardEntries": "Card: log entries",
@@ -601,6 +609,7 @@
         "wishRing": "ring",
         "wishBoots": "boots",
         "tableName": "Bandit camp loot",
+        "tablePack": "Treasure tables",
         "tableText": "Nothing but dust and old bones.",
         "reasonStrongest": "strongest claim",
         "noteInn": "Rooms at the inn",

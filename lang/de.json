@@ -182,7 +182,8 @@
       "remainder": "Rest der Teilung",
       "unclaimed": "niemand wollte es",
       "approved": "freigegeben von {name}",
-      "table": "gewürfelt auf {name}"
+      "table": "gewürfelt auf {name}",
+      "leftBehind": "hinterlassen von {name}"
     },
     "Balance": {
       "hint": "Was jeder Charakter aus Beute, Gruppeninventar und Gruppenkasse genommen hat, abzüglich dessen, was er hineingelegt hat. Geschenke zwischen Charakteren zählen beim Empfänger.",
@@ -194,7 +195,8 @@
       "ok": "OK",
       "recipient": "An",
       "amount": "Betrag",
-      "amountHint": "zum Beispiel 12 oder 3 {coin} 5 …",
+      "amountHint": "Zum Beispiel 12 oder 3 {coin} 5 {small}.",
+      "amountHintOne": "Zum Beispiel 12 {coin}.",
       "note": "Notiz",
       "splitTitle": "Münzen teilen",
       "splitHint": "Die Münzen gehen zu gleichen Teilen an die gewählten Charaktere. Was sich nicht teilen lässt, kommt in die Gruppenkasse.",
@@ -212,7 +214,9 @@
       "hint": "Wähle, was die Besiegten zurücklassen. Es kommt in die Beute, und das Protokoll vermerkt, woher es stammt.",
       "take": "In die Beute",
       "hintStash": "Wähle, was die Besiegten zurücklassen. Es kommt ins Gruppeninventar, und das Protokoll vermerkt, woher es stammt.",
-      "takeStash": "Ins Gruppeninventar"
+      "takeStash": "Ins Gruppeninventar",
+      "extra": "Waffe aus dem Kompendium",
+      "all": "Alles nehmen oder liegen lassen"
     },
     "Notice": {
       "waitingApproval": "Deine Anfrage wartet auf die Spielleitung.",
@@ -445,7 +449,10 @@
       "pick": "Beute auf einer Tabelle würfeln",
       "table": "Tabelle",
       "pickHint": "Jedes Ergebnis kann eine Menge haben, die du in der Tabelle einträgst. Ergebnisse wie 3d6 gp werden zu Münzen.",
-      "none": "In dieser Welt gibt es keine Würfeltabellen.",
+      "world": "Diese Welt",
+      "search": "Tabellen durchsuchen",
+      "noMatch": "Keine Tabelle mit diesen Wörtern.",
+      "none": "Weder in dieser Welt noch in ihren Kompendien gibt es Würfeltabellen.",
       "draws": "Ziehungen",
       "rerollAll": "Neu würfeln",
       "rerollLine": "Diese Zeile neu ziehen",
@@ -562,6 +569,7 @@
         "askCoinValues": "Frage: Wert der Münzen",
         "askCover": "Frage: Gegenstand verhüllen",
         "collect": "Frage: aus dem Kampf einsammeln",
+        "pickTable": "Frage: auf welcher Tabelle würfeln",
         "piles": "Frage: aus Gegenstandshaufen nehmen",
         "confirms": "Rückfragen zur Bestätigung",
         "cardEntries": "Karte: Protokolleinträge",
@@ -601,6 +609,7 @@
         "wishRing": "Ring",
         "wishBoots": "Stiefel",
         "tableName": "Beute des Banditenlagers",
+        "tablePack": "Schatztabellen",
         "tableText": "Nichts als Staub und alte Knochen.",
         "reasonStrongest": "stärkster Anspruch",
         "noteInn": "Zimmer im Gasthaus",

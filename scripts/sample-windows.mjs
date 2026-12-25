@@ -6,7 +6,7 @@ import {MODULE_ID, esc, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
 import {LootLedger} from "./app.mjs";
 import {MerchantWindow} from "./merchant.mjs";
-import {LootRoll} from "./tables.mjs";
+import {LootRoll, pickContent, wirePick} from "./tables.mjs";
 import {NOT_UNDOABLE, describe, placeName} from "./ledger.mjs";
 import {verifyChain} from "./chain.mjs";
 import {CLAIM_RANK, balance, pickWinner} from "./rules.mjs";
@@ -18,9 +18,9 @@ import {coverContent} from "./cover.mjs";
 import {collectContent, collectSection} from "./collect.mjs";
 import {pileSection, pilesContent} from "./piles.mjs";
 import {selfTestBody} from "./selftest.mjs";
-import {sampleLedger} from "./sample-data.mjs";
+import {IMG, sampleLedger} from "./sample-data.mjs";
 import {tipListHtml} from "./tips.mjs";
-import {markSample, openSampleChat, openSampleHtml, sampleActions, sampleBlocked, sampleCast, sampleId} from "./samples.mjs";
+import {markSample, openSampleChat, openSampleDialog, openSampleHtml, sampleActions, sampleBlocked, sampleCast, sampleId} from "./samples.mjs";
 
 // Actions of the windows that only look
 const LEDGER_LOOKING = ["showTab"];
@@ -393,10 +393,18 @@ export function sampleWindows() {
           collectSection(L("troll"), 0, [{id: "c1", name: L("potion"), img: d.pool[0].img, quantity: 2, covered: false},
             {id: "c2", name: L("gem"), img: d.pool[5].img, quantity: 1, covered: false}], 40 * goldValue()),
           collectSection(`${L("bandit")} 1`, 1, [{id: "c3", name: L("blade"), img: d.pool[2].img, quantity: 1, covered: false},
-            {id: "c4", name: L("amuletCovered"), img: d.pool[3].img, quantity: 1, covered: true}], 12 * goldValue())
+            {id: "c4", name: L("amuletCovered"), img: d.pool[3].img, quantity: 1, covered: true}], 12 * goldValue(),
+          [{name: L("bow"), img: IMG.bow}])
         ];
         return collectContent(sections, true);
       }, () => t("SLL.Collect.take"), 480)},
+    {id: "pickTable", group: questions, label: label("pickTable"),
+      open: () => openSampleDialog({moduleId: MODULE_ID, id: "pickTable", title: t("SLL.Table.pick"), width: 460,
+        content: pickContent([
+          {label: t("SLL.Table.world"), tables: [{uuid: "w1", name: L("tableName")}]},
+          {label: `${L("tablePack")} › ${L("place")}`, tables: ["gem", "scroll", "potion"].map(key => ({uuid: key, name: L(key)}))}
+        ]), buttons: [{label: t("SLL.Table.roll"), icon: "fa-solid fa-check", default: true}],
+        render: (event, dialog) => wirePick(dialog)})},
     {id: "piles", group: questions, label: label("piles"),
       open: () => question("piles", () => t("SLL.Piles.title"), () => {
         const d = data();

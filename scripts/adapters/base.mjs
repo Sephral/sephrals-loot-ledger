@@ -73,6 +73,26 @@ export class BaseAdapter {
   }
 
   /**
+   * Is an actor one of the heroes at the table? Heroes keep their things when they go down. A character of the game
+   * master that nobody plays (a bandit built with the rules for heroes) is a foe like any other.
+   * @param {Actor} actor
+   * @returns {boolean}
+   */
+  isHero(actor) {
+    return this.isCharacter(actor) && (actor.hasPlayerOwner || this.systemParty().some(a => a.id === actor.id));
+  }
+
+  /**
+   * Things a defeated actor surely had, though the sheet does not list them as items: offered when collecting, not
+   * ticked. Copies of documents in a compendium.
+   * @param {Actor} actor
+   * @returns {Promise<{uuid: string, name: string, img: string}[]>}
+   */
+  async leftBehind(actor) {
+    return [];
+  }
+
+  /**
    * Is a combatant defeated, so its belongings may become loot?
    * @param {Combatant} combatant
    * @returns {boolean}

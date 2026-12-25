@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {MAX_DEPTH, drawLines, lootPayload, normalizeFormula, parseCoinText, plainText, resolveQuantity, summarize}
-  from "../scripts/loot-roll.mjs";
+import {COINS} from "../scripts/adapters/dsa41-logic.mjs";
+import {MAX_DEPTH, drawLines, groupTables, lootPayload, matchesSearch, normalizeFormula, parseCoinText, plainText,
+  resolveQuantity, rollInline, showInline, summarize} from "../scripts/loot-roll.mjs";
 
 const DND = [
   {key: "pp", value: 1000, abbr: "pp"}, {key: "gp", value: 100, abbr: "GM"}, {key: "ep", value: 50, abbr: "ep"},
@@ -19,6 +20,7 @@ test("formulas typed by a GM become rollable", () => {
   assert.equal(normalizeFormula(" 2d4 × 10 "), "2d4*10");
   assert.equal(normalizeFormula("2d4x10"), "2d4*10");
   assert.equal(normalizeFormula("1d6 + 2"), "1d6 + 2");
+  assert.equal(normalizeFormula("2W6+W20"), "2d6+d20");
   assert.equal(normalizeFormula(""), "");
   assert.equal(normalizeFormula(null), "");
 });
@@ -36,6 +38,47 @@ test("coin texts are read with keys and abbreviations", () => {
     [{formula: "1d4", key: "pp"}, {formula: "2d6", key: "sp"}, {formula: "5", key: "cp"}]);
   assert.deepEqual(parseCoinText("<p>4d6 sp.</p>", DND), [{formula: "4d6", key: "sp"}]);
   assert.deepEqual(parseCoinText("12gp + 3 sp", DND), [{formula: "12", key: "gp"}, {formula: "3", key: "sp"}]);
+});
+
+test("coin texts with inline rolls, the formula ends at the brackets", () => {
+  assert.deepEqual(parseCoinText("<p>[[2d20]] gp</p>", DND), [{formula: "2d20", key: "gp"}]);
+  assert.deepEqual(parseCoinText("[[/r 4d6 * 100]] cp, [[/roll (1d6+1)*10 # silver]]{silver} sp", DND),
+    [{formula: "4d6*100", key: "cp"}, {formula: "(1d6+1)*10", key: "sp"}]);
+  assert.deepEqual(parseCoinText("[[2d4 × 10]] gp", DND), [{formula: "2d4*10", key: "gp"}]);
+  assert.equal(parseCoinText("[[/check dex]] gp", DND), null);
+});
+
+test("coins by their names: the treasure tables of the German library", () => {
+  const one = text => parseCoinText(text, COINS)?.map(p => `${p.formula} ${p.key}`) ?? null;
+  assert.deepEqual(one("<p>[[3d20]] Dukaten</p>"), ["3d20 ducats"]);
+  assert.deepEqual(one("<p>[[2d20]] Silbertaler und [[2d20]] Dukaten</p>"), ["2d20 silverthalers", "2d20 ducats"]);
+  assert.deepEqual(one("<p>[[1d20]] Kreuzer, [[1d20]] Heller, [[1d20]] Silbertaler und [[1d20]] Dukaten</p>"),
+    ["1d20 kreuzers", "1d20 halers", "1d20 silverthalers", "1d20 ducats"]);
+  assert.deepEqual(one("2W20 Silbertaler"), ["2d20 silverthalers"]);
+  assert.deepEqual(one("5 silverthalers and 3 S"), ["5 silverthalers", "3 silverthalers"]);
+  assert.equal(one("<p>[[5d6]] Karat</p>"), null);
+  assert.equal(one("<p>Teller mit [[1d6]] Juwelen</p>"), null);
+});
+
+test("inline rolls in other texts are rolled, other brackets stay", async () => {
+  assert.equal(await rollInline("Teller mit [[1d6]] Juwelen", evaluate), "Teller mit 6 Juwelen");
+  assert.equal(await rollInline("[[1d4]] rings, [[1d4]] cups", evaluate), "4 rings, 4 cups");
+  assert.equal(await rollInline("[[/check dex]] or [[lookup @name]]", evaluate), "[[/check dex]] or [[lookup @name]]");
+  assert.equal(await rollInline("nothing", evaluate), "nothing");
+  assert.equal(showInline("[[2d20]] Silver, [[/r 1d4]]{some} Gold"), "2d20 Silver, 1d4 Gold");
+});
+
+test("the choice of a table: the world first, then the compendiums by folder, found by every word", () => {
+  const groups = groupTables([
+    {source: "World", tables: [{uuid: "w2", name: "Table 10", folders: []}, {uuid: "w1", name: "Table 2", folders: []}]},
+    {source: "Library", tables: [{uuid: "c2", name: "Coins", folders: ["Caves", "Chest"]}, {uuid: "c1", name: "Rain", folders: []}]},
+    {source: "Empty", tables: []}
+  ], "en");
+  assert.deepEqual(groups.map(g => g.label), ["World", "Library", "Library › Caves › Chest"]);
+  assert.deepEqual(groups[0].tables.map(x => x.uuid), ["w1", "w2"]);
+  assert.ok(matchesSearch("coin CHEST", "Coins Library › Caves › Chest"));
+  assert.ok(matchesSearch("", "anything") && matchesSearch("  ", "anything"));
+  assert.ok(!matchesSearch("coin rain", "Coins Library"));
 });
 
 test("texts that are not only coins stay texts", () => {

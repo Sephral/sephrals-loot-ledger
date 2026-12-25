@@ -25,6 +25,9 @@ import {renderTip, tipUsed} from "./tips.mjs";
 
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
 
+/** The GM's window is wider: every row of the loot also holds the choice of the winner and up to five buttons. */
+const GM_WIDTH = 780;
+
 /** How many log entries the window lists. */
 const LOG_LIMIT = 200;
 
@@ -111,6 +114,13 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     main: {template: `${TEMPLATES}/ledger.hbs`, scrollable: [".sll-scroll"]}
   };
+
+  /** @override */
+  _initializeApplicationOptions(options) {
+    const applied = super._initializeApplicationOptions(options);
+    if ( game.user.isGM && !options?.position?.width ) applied.position = {...applied.position, width: GM_WIDTH};
+    return applied;
+  }
 
   /** The open tab; by default the loot while there is loot, otherwise the party inventory. */
   tab = null;
@@ -389,17 +399,33 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
       this.actingId = select.value;
       this.render();
     });
-    for ( const zone of this.element.querySelectorAll("[data-drop]") ) {
-      zone.addEventListener("dragover", event => {
-        event.preventDefault();
-        zone.classList.add("sll-drag-over");
-      });
-      zone.addEventListener("dragleave", () => zone.classList.remove("sll-drag-over"));
-      zone.addEventListener("drop", event => {
-        zone.classList.remove("sll-drag-over");
-        this.#onDrop(event, zone.dataset.drop);
-      });
-    }
+  }
+
+  /**
+   * Things dropped anywhere on the window go to the list of the open tab.
+   * @override
+   */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    const zoneOf = event => event.target.closest?.("[data-drop]") ?? this.element.querySelector("[data-drop]");
+    const mark = zone => {
+      for ( const el of this.element.querySelectorAll(".sll-drag-over") ) if ( el !== zone ) el.classList.remove("sll-drag-over");
+      zone?.classList.add("sll-drag-over");
+    };
+    this.element.addEventListener("dragover", event => {
+      const zone = zoneOf(event);
+      if ( !zone ) return;
+      event.preventDefault();
+      mark(zone);
+    });
+    this.element.addEventListener("dragleave", event => {
+      if ( !this.element.contains(event.relatedTarget) ) mark(null);
+    });
+    this.element.addEventListener("drop", event => {
+      const zone = zoneOf(event);
+      mark(null);
+      if ( zone ) this.#onDrop(event, zone.dataset.drop);
+    });
   }
 
   /* -------------------------------------------- */
@@ -635,7 +661,8 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
     const acting = this.#acting();
     if ( !acting ) return ui.notifications.warn(t("SLL.Error.noCharacter"));
     const itemId = LootLedger.#itemId(target);
-    const quantity = await askQuantity(t("SLL.Stash.take"), LootLedger.#quantity(itemId));
+    // Out of the shared stock one takes one, the whole stack only on purpose
+    const quantity = await askQuantity(t("SLL.Stash.take"), LootLedger.#quantity(itemId), 1);
     if ( !quantity ) return;
     report(await request("withdraw", {actorId: acting.id, itemId, quantity}));
   }

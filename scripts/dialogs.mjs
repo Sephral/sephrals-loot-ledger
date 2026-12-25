@@ -22,22 +22,24 @@ function formData(button) {
 /**
  * The form of the quantity question.
  * @param {number} max
+ * @param {number} [value]   What stands in the field, by default everything
  * @returns {string}
  */
-export function quantityContent(max) {
+export function quantityContent(max, value=max) {
   return `<div class="form-group"><label>${esc(t("SLL.Dialog.quantity"))}</label>`
-    + `<input type="number" name="quantity" value="${max}" min="1" max="${max}" step="1" autofocus></div>`;
+    + `<input type="number" name="quantity" value="${value}" min="1" max="${max}" step="1" autofocus></div>`;
 }
 
 /**
  * Ask how many units.
  * @param {string} title
  * @param {number} max
+ * @param {number} [value]   The suggestion, by default everything
  * @returns {Promise<number|null>}
  */
-export async function askQuantity(title, max) {
+export async function askQuantity(title, max, value=max) {
   if ( max <= 1 ) return 1;
-  const content = quantityContent(max);
+  const content = quantityContent(max, value);
   const result = await DialogV2.prompt({
     window: {title}, content, rejectClose: false,
     ok: {label: t("SLL.Dialog.ok"), callback: (event, button) => Number(formData(button).quantity)}
@@ -132,10 +134,14 @@ export function coinsContent({byCoin=false, note=false}={}) {
       + `<input type="number" name="coin.${esc(d.key)}" value="0" min="0" step="1"></label>`).join("")}</div>`;
   }
   else {
+    // The example uses the coins people really pay with (no electrum)
     const main = denoms.find(d => d.key === a.mainCoin());
+    const coin = main?.abbr ?? "";
+    const common = a.payoutDenominations();
+    const small = denoms.find(d => (d.value < main?.value) && common.some(c => c.key === d.key))?.abbr;
+    const hint = small ? t("SLL.Dialog.amountHint", {coin, small}) : t("SLL.Dialog.amountHintOne", {coin});
     content = `<div class="form-group"><label>${esc(t("SLL.Dialog.amount"))}</label>`
-      + `<input type="text" name="amount" placeholder="${esc(t("SLL.Dialog.amountHint", {coin: main?.abbr ?? ""}))}" autofocus>`
-      + `</div>`;
+      + `<input type="text" name="amount" autofocus><p class="hint">${esc(hint)}</p></div>`;
   }
   if ( note ) content += `<div class="form-group"><label>${esc(t("SLL.Dialog.note"))}</label>`
     + `<input type="text" name="note" maxlength="120"></div>`;

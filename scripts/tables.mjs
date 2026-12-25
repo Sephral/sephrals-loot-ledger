@@ -7,10 +7,13 @@
 
 import {MODULE_ID, TEMPLATES, esc, parts, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
-import {drawLines, lootPayload, parseCoinText, resolveQuantity, summarize} from "./loot-roll.mjs";
+import {drawLines, groupTables, lootPayload, matchesSearch, parseCoinText, resolveQuantity, summarize} from "./loot-roll.mjs";
 import {report, request} from "./transport.mjs";
 
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
+
+/** Foundry's picture of a result without one, a black die that vanishes on a dark window. */
+const PLAIN_RESULT = /\/d20-black\.svg$/;
 
 /** The flag which holds a result's quantity formula. */
 const QUANTITY = `flags.${MODULE_ID}.quantity`;
@@ -54,26 +57,99 @@ export async function openLootRoll(table) {
 }
 
 /**
- * GM: pick a world table, then roll on it.
+ * The names of a folder and the folders around it, the outermost first.
+ * @param {Folder|null} folder
+ * @returns {string[]}
+ */
+function folderPath(folder) {
+  const names = [];
+  for ( let f = folder; f && (names.length < 10); f = f.folder ) names.unshift(f.name);
+  return names;
+}
+
+/**
+ * Every table the GM can roll on: the world's, then those of the compendiums.
+ * @returns {{label: string, tables: {uuid: string, name: string}[]}[]}
+ */
+function allTables() {
+  const sources = [{source: t("SLL.Table.world"),
+    tables: game.tables.contents.map(d => ({uuid: d.uuid, name: d.name, folders: folderPath(d.folder)}))}];
+  for ( const pack of game.packs ) {
+    if ( (pack.documentName !== "RollTable") || !pack.visible ) continue;
+    sources.push({source: pack.title,
+      tables: pack.index.contents.map(e => ({uuid: e.uuid, name: e.name, folders: folderPath(pack.folders.get(e.folder))}))});
+  }
+  return groupTables(sources, game.i18n.lang);
+}
+
+/**
+ * The content of the choice: a search over a list of tables, grouped by where they come from.
+ * @param {{label: string, tables: {uuid: string, name: string}[]}[]} groups
+ * @returns {string}
+ */
+export function pickContent(groups) {
+  const options = groups.map(({label, tables}) => `<optgroup label="${esc(label)}">`
+    + tables.map(table => `<option value="${esc(table.uuid)}">${esc(table.name)}</option>`).join("") + "</optgroup>").join("");
+  return `<div class="sll-table-pick"><input type="search" name="search" placeholder="${esc(t("SLL.Table.search"))}"`
+    + ` aria-label="${esc(t("SLL.Table.search"))}" autocomplete="off" autofocus>`
+    + `<select name="table" size="12" aria-label="${esc(t("SLL.Table.table"))}">${options}</select>`
+    + `<p class="sll-table-none" hidden>${esc(t("SLL.Table.noMatch"))}</p>`
+    + `<p class="hint">${esc(t("SLL.Table.pickHint"))}</p></div>`;
+}
+
+/**
+ * Wire the choice: typing narrows the list and keeps a table selected, a double click rolls.
+ * @param {DialogV2} dialog
+ */
+export function wirePick(dialog) {
+  const root = dialog.element.querySelector(".sll-table-pick");
+  const search = root?.querySelector("input[name=search]");
+  const list = root?.querySelector("select[name=table]");
+  if ( !search || !list ) return;
+  const ok = dialog.element.querySelector("button[data-action=ok]");
+  const narrow = () => {
+    for ( const group of list.querySelectorAll("optgroup") ) {
+      let any = false;
+      for ( const option of group.children ) {
+        option.hidden = !matchesSearch(search.value, `${option.textContent} ${group.label}`);
+        any ||= !option.hidden;
+      }
+      group.hidden = !any;
+    }
+    const chosen = list.selectedOptions[0];
+    if ( !chosen || chosen.hidden ) list.value = [...list.options].find(o => !o.hidden)?.value ?? "";
+    const none = list.selectedIndex < 0;
+    root.querySelector(".sll-table-none").hidden = !none;
+    list.hidden = none;
+    if ( ok ) ok.disabled = none;
+  };
+  search.addEventListener("input", narrow);
+  list.addEventListener("dblclick", event => {
+    if ( event.target instanceof HTMLOptionElement ) ok?.click();
+  });
+  narrow();
+}
+
+/**
+ * GM: pick a table of the world or a compendium, then roll on it.
  * @returns {Promise<void>}
  */
 export async function pickTable() {
   if ( !game.user.isGM ) return;
-  const tables = game.tables.contents.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
-  if ( !tables.length ) {
+  const groups = allTables();
+  if ( !groups.length ) {
     ui.notifications.info(t("SLL.Table.none"));
     return;
   }
-  const options = tables.map(table => `<option value="${esc(table.id)}">${esc(table.name)}</option>`).join("");
-  const id = await foundry.applications.api.DialogV2.prompt({
+  const uuid = await foundry.applications.api.DialogV2.prompt({
     window: {title: t("SLL.Table.pick"), icon: "fa-solid fa-dice"},
-    content: `<div class="form-group"><label>${esc(t("SLL.Table.table"))}</label><select name="tableId">${options}</select></div>`
-      + `<p class="hint">${esc(t("SLL.Table.pickHint"))}</p>`,
+    position: {width: 460},
+    content: pickContent(groups),
+    render: (event, dialog) => wirePick(dialog),
     rejectClose: false,
-    ok: {label: t("SLL.Table.roll"), callback: (event, button) => button.form.elements.tableId.value}
+    ok: {label: t("SLL.Table.roll"), callback: (event, button) => button.form.elements.table.value}
   });
-  const table = id ? game.tables.get(id) : null;
-  if ( table ) await openLootRoll(table);
+  if ( uuid ) await openLootRoll(uuid);
 }
 
 /* -------------------------------------------- */
@@ -143,13 +219,14 @@ export class LootRoll extends HandlebarsApplicationMixin(ApplicationV2) {
       isCoins: line.kind === "coins",
       selectable: (line.kind === "item") || ((line.kind === "coins") && coinsOn),
       icon: icons[line.kind] ?? "fa-scroll",
+      img: PLAIN_RESULT.test(line.img) ? "" : line.img,
       coinsText: (line.kind === "coins") ? a.formatCoins(line.coins) : "",
       canReroll: !!line.tableUuid
     }));
     const sum = summarize(this.lines.map(l => ((l.kind === "coins") && !coinsOn) ? {...l, include: false} : l));
     const coinsText = sum.coins ? a.formatCoins(sum.coins) : "";
-    context.summary = coinsText ? t("SLL.Table.summaryCoins", {items: sum.items, coins: coinsText})
-      : t("SLL.Table.summary", {items: sum.items});
+    context.summary = !coinsText ? t("SLL.Table.summary", {items: sum.items})
+      : (sum.items ? t("SLL.Table.summaryCoins", {items: sum.items, coins: coinsText}) : coinsText);
     context.canAdd = (sum.items > 0) || (sum.coins > 0);
     context.addLabel = t(loot ? "SLL.Collect.take" : "SLL.Collect.takeStash");
     context.coinsNowhere = (sum.coins > 0) && !loot && !fund;

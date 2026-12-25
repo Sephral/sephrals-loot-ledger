@@ -31,12 +31,14 @@ export function parts() {
 }
 
 /**
- * Localize a key, with optional data.
+ * Localize a key, with optional data. With a `count` of 1 the text for a single thing is used where there is one: the
+ * same key with "One" at its end.
  * @param {string} key
  * @param {object} [data]
  * @returns {string}
  */
 export function t(key, data) {
+  if ( (data?.count === 1) && game.i18n.has?.(`${key}One`) ) key = `${key}One`;
   return data ? game.i18n.format(key, data) : game.i18n.localize(key);
 }
 

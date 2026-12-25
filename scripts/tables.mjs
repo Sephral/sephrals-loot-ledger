@@ -7,7 +7,8 @@
 
 import {MODULE_ID, TEMPLATES, esc, parts, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
-import {drawLines, groupTables, lootPayload, matchesSearch, parseCoinText, resolveQuantity, summarize} from "./loot-roll.mjs";
+import {drawLines, groupTables, lootPayload, lootTitle, matchesSearch, parseCoinText, readableDice, resolveQuantity,
+  summarize} from "./loot-roll.mjs";
 import {report, request} from "./transport.mjs";
 
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
@@ -17,6 +18,9 @@ const PLAIN_RESULT = /\/d20-black\.svg$/;
 
 /** The flag which holds a result's quantity formula. */
 const QUANTITY = `flags.${MODULE_ID}.quantity`;
+
+/** A coin text as an example, with the dice of the language and a coin of the game system. */
+const example = () => ({example: `${readableDice("3d6", game.i18n.lang)} ${adapter().coinExample()}`});
 
 /**
  * The functions drawLines needs, bound to Foundry and the system's coins.
@@ -94,7 +98,7 @@ export function pickContent(groups) {
     + ` aria-label="${esc(t("SLL.Table.search"))}" autocomplete="off" autofocus>`
     + `<select name="table" size="12" aria-label="${esc(t("SLL.Table.table"))}">${options}</select>`
     + `<p class="sll-table-none" hidden>${esc(t("SLL.Table.noMatch"))}</p>`
-    + `<p class="hint">${esc(t("SLL.Table.pickHint"))}</p></div>`;
+    + `<p class="hint">${esc(t("SLL.Table.pickHint", example()))}</p></div>`;
 }
 
 /**
@@ -191,7 +195,8 @@ export class LootRoll extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   get title() {
-    return t("SLL.Table.title", {name: this.table.name});
+    const {name} = this.table;
+    return lootTitle(name, t("SLL.Table.titleWord"), t("SLL.Table.title", {name}));
   }
 
   /**
@@ -215,6 +220,8 @@ export class LootRoll extends HandlebarsApplicationMixin(ApplicationV2) {
     context.draws = this.draws;
     context.lines = this.lines.map(line => ({
       ...line,
+      name: (line.kind === "item") ? line.name : readableDice(line.name, game.i18n.lang),
+      formula: readableDice(line.formula, game.i18n.lang),
       isItem: line.kind === "item",
       isCoins: line.kind === "coins",
       selectable: (line.kind === "item") || ((line.kind === "coins") && coinsOn),
@@ -225,8 +232,8 @@ export class LootRoll extends HandlebarsApplicationMixin(ApplicationV2) {
     }));
     const sum = summarize(this.lines.map(l => ((l.kind === "coins") && !coinsOn) ? {...l, include: false} : l));
     const coinsText = sum.coins ? a.formatCoins(sum.coins) : "";
-    context.summary = !coinsText ? t("SLL.Table.summary", {items: sum.items})
-      : (sum.items ? t("SLL.Table.summaryCoins", {items: sum.items, coins: coinsText}) : coinsText);
+    context.summary = !coinsText ? t("SLL.Table.summary", {items: sum.items, count: sum.items})
+      : (sum.items ? t("SLL.Table.summaryCoins", {items: sum.items, count: sum.items, coins: coinsText}) : coinsText);
     context.canAdd = (sum.items > 0) || (sum.coins > 0);
     context.addLabel = t(loot ? "SLL.Collect.take" : "SLL.Collect.takeStash");
     context.coinsNowhere = (sum.coins > 0) && !loot && !fund;
@@ -315,7 +322,7 @@ export function onRenderTableResultConfig(app, html) {
   group.className = "form-group slim sll-quantity";
   group.innerHTML = `<label for="${esc(id)}">${esc(t("SLL.Table.quantity"))}</label>`
     + `<div class="form-fields"><input type="text" id="${esc(id)}" name="${QUANTITY}" value="${esc(value)}" placeholder="1"></div>`
-    + `<p class="hint">${esc(t("SLL.Table.quantityHint"))}</p>`;
+    + `<p class="hint">${esc(t("SLL.Table.quantityHint", example()))}</p>`;
   weight.after(group);
 }
 
@@ -338,7 +345,7 @@ export function onRenderRollTableSheet(app, html) {
       const prefix = idInput.name.slice(0, -"._id".length);
       const label = document.createElement("label");
       label.className = "sll-quantity";
-      label.dataset.tooltip = t("SLL.Table.quantityHint");
+      label.dataset.tooltip = t("SLL.Table.quantityHint", example());
       label.innerHTML = `<i class="fa-solid fa-scroll" inert></i><span>${esc(t("SLL.Table.quantityShort"))}</span>`
         + `<input type="text" name="${esc(prefix)}.${QUANTITY}" value="${esc(value)}" placeholder="1">`;
       details.append(label);
@@ -347,7 +354,7 @@ export function onRenderRollTableSheet(app, html) {
       const note = document.createElement("small");
       note.className = "sll-quantity";
       note.dataset.tooltip = t("SLL.Table.quantity");
-      note.innerHTML = `<i class="fa-solid fa-scroll" inert></i> × ${esc(value)}`;
+      note.innerHTML = `<i class="fa-solid fa-scroll" inert></i> × ${esc(readableDice(value, game.i18n.lang))}`;
       details.append(note);
     }
   }

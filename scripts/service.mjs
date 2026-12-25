@@ -9,7 +9,7 @@ import {MODULE_ID, flag, parts, setting, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
 import {splitCoins} from "./coins.mjs";
 import {NOT_UNDOABLE, append, entries} from "./ledger.mjs";
-import {applyOperations, applyToActor, isBusy, mergeActorUpdates} from "./ops.mjs";
+import {applyOperations, applyToActor, isBusy, isOwn, mergeActorUpdates} from "./ops.mjs";
 import {balance, pickWinner} from "./rules.mjs";
 import {areaOf, isContained, isLedgerActor, ledgerActor, pendingRequests, storedCoins} from "./storage.mjs";
 import {debugTrace} from "./trace.mjs";
@@ -1129,7 +1129,9 @@ export function watchLedgerItems(kind) {
     const before = knownQuantities.get(item.id);
     if ( kind === "delete" ) knownQuantities.delete(item.id);
     else knownQuantities.set(item.id, now);
-    if ( !game.user.isActiveGM || isBusy() ) return;
+    // New and deleted items come without changes: their options are the second argument
+    const details = (kind === "update") ? options : changes;
+    if ( !game.user.isActiveGM || isBusy() || isOwn(details) || fromOtherWindow(details) ) return;
     const area = areaOf(item);
     let entry;
     if ( kind === "update" ) {
@@ -1140,14 +1142,39 @@ export function watchLedgerItems(kind) {
     }
     else entry = {kind: "edit", item: itemInfo(item, now || 1),
       from: place(kind === "create" ? "outside" : area), to: place(kind === "delete" ? "outside" : area)};
-    // New and deleted items come without changes: their options are the second argument
-    const reason = reasonOf(kind === "update" ? options : changes);
+    const reason = reasonOf(details);
     if ( reason ) {
       entry.note = reason;
       entry.ref = {...entry.ref, known: true};
     }
     handleRequest("_edit", {entry: {...by(game.user), ...entry}}, game.user);
   };
+}
+
+/** This window. A GM who is logged in twice is the active GM in both, only the window of a change logs it. */
+const WINDOW = Math.random().toString(36).slice(2);
+
+/**
+ * Hook before an item changes, which runs only in the window that asked for it: write that window into the options.
+ * @param {"create"|"update"|"delete"} kind
+ * @returns {Function}
+ */
+export function signLedgerItems(kind) {
+  return (item, changes, options) => {
+    if ( !game.user.isActiveGM || !isLedgerActor(item.parent) ) return;
+    const details = (kind === "delete") ? changes : options;
+    if ( details ) details[MODULE_ID] = {...details[MODULE_ID], window: WINDOW};
+  };
+}
+
+/**
+ * Did the same GM make this change in another window, which logs it?
+ * @param {object} [options]
+ * @returns {boolean}
+ */
+function fromOtherWindow(options) {
+  const window = options?.[MODULE_ID]?.window;
+  return !!window && (window !== WINDOW);
 }
 
 /**

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {COINS} from "../scripts/adapters/dsa41-logic.mjs";
-import {MAX_DEPTH, drawLines, groupTables, lootPayload, matchesSearch, normalizeFormula, parseCoinText, plainText,
+import {MAX_DEPTH, drawLines, groupTables, lootPayload, lootTitle, matchesSearch, normalizeFormula, parseCoinText, plainText, readableDice,
   resolveQuantity, rollInline, showInline, summarize} from "../scripts/loot-roll.mjs";
 
 const DND = [
@@ -23,6 +23,15 @@ test("formulas typed by a GM become rollable", () => {
   assert.equal(normalizeFormula("2W6+W20"), "2d6+d20");
   assert.equal(normalizeFormula(""), "");
   assert.equal(normalizeFormula(null), "");
+});
+
+test("the window names a loot table once, and dice read as in the language", () => {
+  assert.equal(lootTitle("Goblins", "Beute", "Beute aus Goblins"), "Beute aus Goblins");
+  assert.equal(lootTitle("Beute: Räuber", "Beute", "Beute aus Beute: Räuber"), "Beute: Räuber");
+  assert.equal(readableDice("2d4 × 10 Silbertaler", "de"), "2W4 × 10 Silbertaler");
+  assert.equal(readableDice("d6 Dolche", "de"), "W6 Dolche");
+  assert.equal(readableDice("3d6 gp", "en"), "3d6 gp");
+  assert.equal(normalizeFormula(readableDice("3d6", "de")), "3d6");
 });
 
 test("descriptions lose their HTML", () => {

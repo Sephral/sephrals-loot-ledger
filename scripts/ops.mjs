@@ -4,7 +4,7 @@
  * everything that takes away, and if a step fails the steps before it are rolled back.
  */
 
-import {generation} from "./config.mjs";
+import {MODULE_ID, generation} from "./config.mjs";
 
 /** While the module changes documents itself (see the edit detection in service.mjs). */
 let busy = 0;
@@ -15,6 +15,25 @@ let busy = 0;
  */
 export function isBusy() {
   return busy > 0;
+}
+
+/**
+ * The options of an operation with the module's mark, which travels to every client: the same GM may be logged in in a
+ * second window, where nothing is busy and the change would look like one made past the module.
+ * @param {object} [options]
+ * @returns {object}
+ */
+export function markOwn(options={}) {
+  return {...options, [MODULE_ID]: {...options[MODULE_ID], own: true}};
+}
+
+/**
+ * Did the module make this change itself, in this or another window?
+ * @param {object} [options]   The options of a document hook
+ * @returns {boolean}
+ */
+export function isOwn(options) {
+  return options?.[MODULE_ID]?.own === true;
 }
 
 /**
@@ -42,7 +61,7 @@ export async function applyOperations(operations) {
       && operations.every(o => !o.parent?.isToken);
     if ( batchable ) {
       await foundry.documents.modifyBatch(operations.map(o => {
-        const op = {action: o.action, documentName: o.documentName, ...(o.options ?? {})};
+        const op = {action: o.action, documentName: o.documentName, ...markOwn(o.options)};
         if ( o.parent ) op.parent = o.parent;
         if ( o.action === "create" ) op.data = o.data;
         else if ( o.action === "update" ) op.updates = o.updates;
@@ -68,11 +87,11 @@ async function sequential(operations) {
   try {
     for ( const o of operations ) {
       const cls = CONFIG[o.documentName].documentClass;
-      const context = {...(o.options ?? {})};
+      const context = markOwn(o.options);
       if ( o.parent ) context.parent = o.parent;
       if ( o.action === "create" ) {
         const created = await cls.createDocuments(o.data, context);
-        undo.push(() => cls.deleteDocuments(created.map(d => d.id), {parent: o.parent}));
+        undo.push(() => cls.deleteDocuments(created.map(d => d.id), {...markOwn(), parent: o.parent}));
       }
       else if ( o.action === "update" ) {
         const collection = o.parent ? o.parent.getEmbeddedCollection(o.documentName) : game.collections.get(o.documentName);
@@ -84,13 +103,13 @@ async function sequential(operations) {
           return prior;
         });
         await cls.updateDocuments(o.updates, context);
-        undo.push(() => cls.updateDocuments(before, {parent: o.parent}));
+        undo.push(() => cls.updateDocuments(before, {...markOwn(), parent: o.parent}));
       }
       else {
         const collection = o.parent.getEmbeddedCollection(o.documentName);
         const data = o.ids.map(id => collection.get(id)?.toObject()).filter(Boolean);
         await cls.deleteDocuments(o.ids, context);
-        undo.push(() => cls.createDocuments(data, {parent: o.parent, keepId: true}));
+        undo.push(() => cls.createDocuments(data, {...markOwn(), parent: o.parent, keepId: true}));
       }
     }
   } catch(err) {

@@ -247,6 +247,11 @@ export class Dsa41Adapter extends BaseAdapter {
   }
 
   /** @override */
+  coinExample() {
+    return (game.i18n.lang === "de") ? "Silbertaler" : "thalers";
+  }
+
+  /** @override */
   purse(actor) {
     const money = actor?.system?.money ?? {};
     return Object.fromEntries(COINS.map(c => [c.key, Math.max(Math.floor(Number(money[c.key]) || 0), 0)]));

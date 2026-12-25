@@ -419,6 +419,15 @@ export class BaseAdapter {
   }
 
   /**
+   * A coin as a GM would write it into a table: the gold piece where there is one.
+   * @returns {string}
+   */
+  coinExample() {
+    const all = sortDenominations(this.denominations());
+    return (all.find(d => d.key === "gp") ?? all[1] ?? all[0])?.abbr ?? "gp";
+  }
+
+  /**
    * The coins an actor has, by coin.
    * @param {Actor} actor
    * @returns {Record<string, number>}

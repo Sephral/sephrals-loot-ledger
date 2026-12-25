@@ -13,7 +13,7 @@ import {applyModuleLanguage} from "./language.mjs";
 import {entries, verify} from "./ledger.mjs";
 import {dropLeftovers, onRenderTokenHUD, openPiles, pilesApi} from "./piles.mjs";
 import {noticeNewVersions, runSelfTest} from "./selftest.mjs";
-import {handleRequest, rememberLedgerItems, watchLedgerItems} from "./service.mjs";
+import {handleRequest, rememberLedgerItems, signLedgerItems, watchLedgerItems} from "./service.mjs";
 import {onRenderSettingsConfig, registerSettings} from "./settings.mjs";
 import {ensureStorage, isLedgerActor, ledgerActor} from "./storage.mjs";
 import {onGetHeaderControls, onGetRollTableContextOptions, onRenderRollTableSheet, onRenderTableResultConfig, openLootRoll}
@@ -58,6 +58,7 @@ Hooks.once("init", () => {
   // Changes made past the module and redraws of the window
   for ( const kind of ["create", "update", "delete"] ) {
     const watch = watchLedgerItems(kind);
+    Hooks.on(`pre${kind.capitalize()}Item`, signLedgerItems(kind));
     Hooks.on(`${kind}Item`, (item, changes, options) => {
       watch(item, changes, options);
       if ( item.parent instanceof Actor ) scheduleRefresh();

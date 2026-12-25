@@ -36,3 +36,11 @@ test("the reason comes from the options of the update and is a short text", () =
   assert.equal(reasonOf({"sephrals-loot-ledger": {reason: "x".repeat(200)}}).length, 80);
   for ( const options of [undefined, {}, {"sephrals-loot-ledger": {}}, {"sephrals-loot-ledger": {reason: {a: 1}}}] ) assert.equal(reasonOf(options), "");
 });
+
+test("the module's own changes carry its mark into every window", async () => {
+  const {isOwn, markOwn} = await import("../scripts/ops.mjs");
+  assert.equal(isOwn(markOwn()), true);
+  assert.deepEqual(markOwn({keepId: true, "sephrals-loot-ledger": {reason: "Day of travel"}}),
+    {keepId: true, "sephrals-loot-ledger": {reason: "Day of travel", own: true}});
+  for ( const options of [undefined, {}, {"sephrals-loot-ledger": {reason: "Day of travel"}}] ) assert.equal(isOwn(options), false);
+});

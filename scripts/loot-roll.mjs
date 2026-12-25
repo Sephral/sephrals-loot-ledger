@@ -36,6 +36,28 @@ export function normalizeFormula(text) {
     .replace(/\s+/g, " ");
 }
 
+/**
+ * A formula as people of a language write it: "3d6" is "3W6" in German. Only for reading, normalizeFormula takes both.
+ * @param {string} text
+ * @param {string} lang
+ * @returns {string}
+ */
+export function readableDice(text, lang) {
+  const value = String(text ?? "");
+  return (lang === "de") ? value.replace(/\b(\d*)d(\d+)\b/g, "$1W$2") : value;
+}
+
+/**
+ * The title of the loot window: "Loot from Goblins", and just the name for a table already called "Loot: Goblins".
+ * @param {string} name       The name of the table
+ * @param {string} word       The word for loot in the language of the user
+ * @param {string} full       The full title
+ * @returns {string}
+ */
+export function lootTitle(name, word, full) {
+  return String(name ?? "").toLowerCase().includes(String(word).toLowerCase()) ? name : full;
+}
+
 /** A dice roll written into a text: "[[2d6]]", "[[/r 2d6]]" or "[[/gmr 2d6 # note]]{label}". Other brackets stay. */
 const INLINE_ROLL = new RegExp("\\[\\[\\s*(?:/(?:r|roll|pr|publicroll|gmr|gmroll|br|broll|blindroll|sr|selfroll)\\s+)?"
   + "((?:\\d*[dw]\\d+|\\d+|ceil|floor|round|min|max|[-+*/×x(),.\\s])+?)\\s*(?:#[^\\]]*)?\\]\\](?:\\{[^}]*\\})?", "gi");

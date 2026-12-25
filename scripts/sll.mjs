@@ -6,6 +6,7 @@ import {onDeleteCombat, openCollect} from "./collect.mjs";
 import {registerDebug} from "./debug.mjs";
 import {saveDebugFile} from "./debug-file.mjs";
 import {registerHubModule} from "./hub.mjs";
+import {registerTools} from "./menu.mjs";
 import {registerTips} from "./tips.mjs";
 import {ledgerTips} from "./ledger-tips.mjs";
 import {applyModuleLanguage} from "./language.mjs";
@@ -29,6 +30,7 @@ const TOOL = "sll-ledger";
 
 Hooks.once("init", () => {
   registerHubModule({moduleId: MODULE_ID, tested: TESTED_VERSIONS});
+  registerTools(MODULE_ID, {tools: [{control: TOOL, category: "adventure", order: 20, pin: "player"}]});
   registerTips(MODULE_ID, ledgerTips({wishesOn, pilesApi}));
   registerSettings();
   registerUsage(MODULE_ID, {

@@ -186,6 +186,14 @@ Other modules can add support for more systems through the module's API.
 | `saveDebugFile(messageId)` | Saves a debug file about one chat message, or without an id about the latest ones (GM) |
 | `samples()` | Lists sample windows, questions and chat cards filled with made-up party loot (for translators and testing). Nothing is saved |
 
+## Module tools
+
+When Sephral's modules bring more than two tools, one button in the token controls on the left collects them: *Sephral’s Module Tools* (grid icon). A click opens a small window that lists every tool by name, sorted into categories. With many modules it has a tab for each category, a search and the tools used last. It only shows what this user may use.
+
+The star behind a name keeps a tool in the bar, right below the button, and another click takes it out again. Every user decides this for themselves. Until then a few tools are chosen. Switches that show a state, for example a running recording, always stay in the bar, and so do the buttons of all other modules.
+
+Arrow keys move through the list, Enter opens a tool and Escape closes the window. With one or two tools there is no such button, and the modules keep their own buttons in the bar.
+
 ## Debug file
 
 For bug reports the GM can save a debug file, one file for all of Sephral’s modules in the world: in the settings with *Save debug file*, or for a single Loot Ledger message with *Save Debug File (Sephral’s Modules)* in its context menu in the chat. For the Loot Ledger it holds:

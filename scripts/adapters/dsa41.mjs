@@ -3,7 +3,7 @@
  * four numbers on the character (system.money: ducats, silverthalers, halers, kreuzers, the kreuzer is the base unit).
  * Physical items are weapons, armor, shields, clothes, containers, quivers, ammunition, plants and generic items with
  * their price in silver thalers (system.price) and their weight in ounces (system.weight). Only generic items,
- * ammunition and plants count units (system.quantity), every other item is one piece. Things to reset when an item
+ * ammunition, plants and throwing weapons count units (system.quantity), every other item is one piece. Things to reset when an item
  * changes hands: worn armor and clothes, the place in a container and the flag "carried"; containers and quivers bring
  * their contents.
  *
@@ -17,8 +17,8 @@
 
 import {MODULE_ID} from "../config.mjs";
 import {sameData, stackCompare, BaseAdapter} from "./base.mjs";
-import {COINS, CONTAINER_TYPES, OUNCES_PER_STONE, PHYSICAL_TYPES, capacityOf, hasQuantity, loadOf, planPay, planReceive, priceOf, resetItemState,
-  talentCheck, weaponsOf, weightOf} from "./dsa41-logic.mjs";
+import {COINS, CONTAINER_TYPES, OUNCES_PER_STONE, PHYSICAL_TYPES, capacityOf, countsUnits, isRandomId, loadOf, planPay, planReceive, priceOf,
+  resetItemState, talentCheck, weaponsOf, weightOf} from "./dsa41-logic.mjs";
 import {remapContainers} from "./pf2e-logic.mjs";
 
 /** The talent a character haggles with. */
@@ -132,13 +132,13 @@ export class Dsa41Adapter extends BaseAdapter {
 
   /** Items without a quantity count as one piece. */
   quantity(doc) {
-    if ( !hasQuantity(doc?.type) ) return PHYSICAL_TYPES.includes(doc?.type) ? 1 : 0;
+    if ( !countsUnits(doc) ) return PHYSICAL_TYPES.includes(doc?.type) ? 1 : 0;
     return super.quantity(doc);
   }
 
   /** @override */
   setQuantity(data, quantity) {
-    if ( hasQuantity(data?.type) ) super.setQuantity(data, quantity);
+    if ( countsUnits(data) ) super.setQuantity(data, quantity);
   }
 
   /** @override */
@@ -153,7 +153,7 @@ export class Dsa41Adapter extends BaseAdapter {
 
   /** @override */
   value(item, quantity, depth=0) {
-    const own = priceOf(item?.system?.price, hasQuantity(item?.type) ? quantity : 1);
+    const own = priceOf(item?.system?.price, countsUnits(item) ? quantity : 1);
     if ( depth > 10 ) return own;
     return this.contents(item).reduce((sum, i) => sum + this.value(i, this.quantity(i) || 1, depth + 1), own);
   }
@@ -216,10 +216,11 @@ export class Dsa41Adapter extends BaseAdapter {
 
   /** @override */
   findStack(target, data, filter=() => true) {
-    if ( !hasQuantity(data.type) ) return null;
+    if ( !countsUnits(data) ) return null;
     const ignore = system => {
       delete system.containerId;
       delete system.isCarried;
+      if ( isRandomId(system.sid) ) delete system.sid;
     };
     const wanted = stackCompare(data, this);
     ignore(wanted.system);

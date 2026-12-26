@@ -49,6 +49,28 @@ export function hasQuantity(type) {
   return QUANTITY_TYPES.includes(type);
 }
 
+/** Throwing weapons are counted like arrows, see countsUnits. */
+const THROWING_TALENTS = Object.freeze(["talent-wurfmesser", "talent-wurfbeile", "talent-wurfspeere", "talent-diskus"]);
+
+/** Staff slings use the talent of the spears but hurl stones: the weapon itself stays in the hand. */
+const STAFF_SLING = /fustibalus|schleuderstab|stabschleuder/i;
+
+/**
+ * Does this item count units? Besides the types above these are throwing weapons, in versions of the system that keep a
+ * number for them ("5 × Wurfstern"). Whatever shoots something else (a sling, a spear thrower) is one piece.
+ * @param {{type: string, name?: string, system?: object}} item
+ * @returns {boolean}
+ */
+export function countsUnits(item) {
+  if ( hasQuantity(item?.type) ) return true;
+  const system = item?.system ?? {};
+  return (item?.type === "rangedWeapon") && Number.isFinite(system.quantity) && ["", "acNone"].includes(system.ammunitioncategory ?? "")
+    && THROWING_TALENTS.includes(system.talent) && !STAFF_SLING.test(item.name ?? "");
+}
+
+/** An item without an entry in the compendium gets an identifier of its own: it says nothing about what the item is. */
+export const isRandomId = sid => String(sid ?? "").startsWith("random-");
+
 /**
  * The worth of a number of units of an item in kreuzers.
  * @param {number} price      The price of one unit in silver thalers
@@ -70,7 +92,7 @@ export function priceOf(price, quantity=1) {
 export function weightOf(item, quantity=1) {
   const weight = Number(item?.system?.weight);
   if ( !Number.isFinite(weight) || (weight < 0) ) return 0;
-  const units = hasQuantity(item?.type) ? Math.max(Number(quantity) || 0, 0) : 1;
+  const units = countsUnits(item) ? Math.max(Number(quantity) || 0, 0) : 1;
   const worn = WORN_TYPES.includes(item?.type) && !!item?.system?.equipped;
   return weight * units * (worn ? 0.5 : 1);
 }

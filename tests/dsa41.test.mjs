@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {COINS, capacityOf, hasQuantity, loadOf, planPay, planReceive, priceOf, resetItemState, talentCheck, weaponsOf,
+import {COINS, capacityOf, countsUnits, hasQuantity, isRandomId, loadOf, planPay, planReceive, priceOf, resetItemState, talentCheck, weaponsOf,
   weightOf} from "../scripts/adapters/dsa41-logic.mjs";
 import {payout, toBase} from "../scripts/coins.mjs";
 
@@ -26,6 +26,25 @@ test("prices are silver thalers, the base unit is the kreuzer", () => {
 test("only generic items, ammunition and plants have a quantity", () => {
   for ( const type of ["genericItem", "ammunition", "plant"] ) assert.equal(hasQuantity(type), true);
   for ( const type of ["meleeWeapon", "armor", "shield", "clothes", "container", "quiver"] ) assert.equal(hasQuantity(type), false);
+});
+
+test("throwing weapons count units, whatever shoots something else is one piece", () => {
+  const ranged = (talent, system={}, name="Wurfstern") => ({type: "rangedWeapon", name, system: {talent, quantity: 5, weight: 10, ammunitioncategory: "acNone", ...system}});
+  assert.equal(countsUnits(ranged("talent-wurfmesser")), true);
+  assert.equal(countsUnits(ranged("talent-wurfspeere", {ammunitioncategory: ""})), true);
+  assert.equal(countsUnits(ranged("talent-bogen", {ammunitioncategory: "arrow"})), false);
+  assert.equal(countsUnits(ranged("talent-wurfspeere", {}, "Stabschleuder")), false);
+  // versions of the system without a number for weapons
+  assert.equal(countsUnits(ranged("talent-wurfmesser", {quantity: undefined})), false);
+  assert.equal(countsUnits({type: "meleeWeapon", system: {quantity: 5}}), false);
+  assert.equal(weightOf(ranged("talent-wurfmesser"), 5), 50);
+  assert.equal(weightOf(ranged("talent-schleuder"), 5), 10);
+});
+
+test("an identifier made up for one item says nothing about its kind", () => {
+  assert.equal(isRandomId("random-aB12"), true);
+  assert.equal(isRandomId("item-seil"), false);
+  assert.equal(isRandomId(undefined), false);
 });
 
 test("weights: quantity only where counted, worn armor and clothes count half", () => {

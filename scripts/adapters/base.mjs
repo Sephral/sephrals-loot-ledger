@@ -275,6 +275,29 @@ export class BaseAdapter {
   }
 
   /**
+   * The part of the worth nobody but the GM may know: covered items, also inside a container.
+   * @param {Item} item
+   * @param {number} quantity
+   * @param {number} [depth]
+   * @returns {number}
+   */
+  hiddenValue(item, quantity, depth=0) {
+    if ( this.isCovered(item) ) return this.value(item, quantity);
+    if ( depth > 10 ) return 0;
+    return this.contents(item).reduce((sum, i) => sum + this.hiddenValue(i, this.quantity(i) || 1, depth + 1), 0);
+  }
+
+  /**
+   * The worth of a number of units of an item as players may see it. A price would tell what an unidentified item is.
+   * @param {Item} item
+   * @param {number} quantity
+   * @returns {number}
+   */
+  openValue(item, quantity) {
+    return Math.max(0, this.value(item, quantity) - this.hiddenValue(item, quantity));
+  }
+
+  /**
    * The picture of an item as players may see it.
    * @param {Item} item
    * @returns {string}

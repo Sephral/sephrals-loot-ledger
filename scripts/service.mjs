@@ -158,7 +158,7 @@ function place(where) {
  */
 function itemInfo(item, quantity) {
   const a = adapter();
-  return {name: a.displayName(item), img: a.displayImg(item), quantity, value: a.value(item, quantity)};
+  return {name: a.displayName(item), img: a.displayImg(item), quantity, value: a.openValue(item, quantity)};
 }
 
 /**
@@ -1137,7 +1137,7 @@ export function watchLedgerItems(kind) {
     if ( kind === "update" ) {
       if ( !foundry.utils.hasProperty(changes ?? {}, a.quantityPath) || (before === now) ) return;
       const delta = Number.isFinite(before) ? Math.abs(now - before) : now;
-      entry = {kind: "edit", item: {...itemInfo(item, now), value: a.value(item, delta)},
+      entry = {kind: "edit", item: {...itemInfo(item, now), value: a.openValue(item, delta)},
         ref: {before: before ?? null}, from: place(area), to: place(area)};
     }
     else entry = {kind: "edit", item: itemInfo(item, now || 1),

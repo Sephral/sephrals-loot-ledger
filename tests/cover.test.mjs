@@ -172,3 +172,17 @@ test("stacks: covered items only merge when they hide the same thing", () => {
   assert.notDeepEqual(same, none);
   assert.equal(JSON.stringify(none).includes("claims"), false);
 });
+
+test("players learn nothing from the price of a covered item, not even inside a container", () => {
+  const a = new Dnd5eAdapter();
+  const covered = {flags: {[SCOPE]: {cover: {name: "?"}}}, worth: 500};
+  const plain = {worth: 20};
+  const chest = {worth: 5, inside: [covered, plain]};
+  a.unitValue = item => item.worth;
+  a.contents = item => item.inside ?? [];
+  a.quantity = () => 1;
+  assert.equal(a.value(chest, 1), 525);
+  assert.equal(a.openValue(chest, 1), 25);
+  assert.equal(a.openValue(covered, 1), 0);
+  assert.equal(a.openValue(plain, 3), 60);
+});

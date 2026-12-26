@@ -218,7 +218,7 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const itemRow = (item, area) => {
       const qty = a.quantity(item);
-      const value = a.value(item, Math.max(qty, 1));
+      const value = isGM ? a.value(item, Math.max(qty, 1)) : a.openValue(item, Math.max(qty, 1));
       const contents = a.contents(item).map(i => {
         const n = a.quantity(i);
         return (n > 1) ? `${a.displayName(i)} × ${n}` : a.displayName(i);
@@ -232,6 +232,7 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
       const cover = a.coverOf(item);
       if ( cover ) {
         row.covered = true;
+        if ( !isGM ) row.value = "?";
         row.canIdentify = !!cover.check && !!acting && !hasTried(cover, acting.id);
         if ( isGM ) {
           const info = gmInfo(item);

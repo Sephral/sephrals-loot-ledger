@@ -8,6 +8,7 @@
 import {MODULE_ID, TEMPLATES, flag, parts, setting, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
 import {openCollect} from "./collect.mjs";
+import {requestText} from "./chat.mjs";
 import {askCoins, askQuantity, askRecipient, askSplit, confirm} from "./dialogs.mjs";
 import {NOT_UNDOABLE, describe, entries, placeName, verify} from "./ledger.mjs";
 import {dropLeftovers, openPiles, pilesApi} from "./piles.mjs";
@@ -333,7 +334,7 @@ export class LootLedger extends HandlebarsApplicationMixin(ApplicationV2) {
       if ( r.user === game.user.id ) return true;
       return (r.type === "offer") && game.actors.get(r.payload?.toActorId)?.isOwner;
     }).map(r => ({
-      id: r.id, label: r.label, mine: r.user === game.user.id,
+      id: r.id, label: requestText(r), mine: r.user === game.user.id,
       canApprove: isGM && (r.type !== "offer"),
       canAccept: (r.type === "offer") && (game.user.isGM || game.actors.get(r.payload?.toActorId)?.isOwner),
       waiting: t(r.type === "offer" ? "SLL.Pending.waitingOffer" : "SLL.Pending.waitingGM")

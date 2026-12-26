@@ -6,6 +6,7 @@
 
 import {MODULE_ID, esc, flag, t} from "./config.mjs";
 import {seal, verifyChain} from "./chain.mjs";
+import {noteParts} from "./card-data.mjs";
 import {ledgerJournal} from "./storage.mjs";
 import {adapter} from "./adapters/index.mjs";
 
@@ -84,6 +85,7 @@ export async function append(list) {
   let last = all.at(-1) ?? {seq: 0, hash: ""};
   const sealed = [];
   for ( const raw of list ) {
+    const why = noteParts(raw.note);
     const entry = seal({
       id: foundry.utils.randomID(),
       seq: last.seq + 1,
@@ -95,9 +97,9 @@ export async function append(list) {
       to: raw.to ?? {kind: "outside"},
       item: raw.item ?? null,
       coins: Math.max(Math.floor(raw.coins ?? 0), 0),
-      note: raw.note ?? "",
+      note: noteText(why),
       undoes: raw.undoes ?? null,
-      ref: raw.ref ?? {}
+      ref: {...raw.ref, ...(why.some(part => part.key) ? {why} : {})}
     }, last.hash);
     sealed.push(entry);
     last = entry;
@@ -148,8 +150,19 @@ export function placeName(place) {
 export function whatText(entry) {
   const parts = [];
   if ( entry.item ) parts.push((entry.item.quantity > 1) ? `${entry.item.quantity}× ${entry.item.name}` : entry.item.name);
-  if ( entry.coins ) parts.push(adapter().formatCoins(entry.coins));
+  // An amount stays on one line
+  if ( entry.coins ) parts.push(adapter().formatCoins(entry.coins).replaceAll(" ", "\u00a0"));
   return parts.join(", ");
+}
+
+/**
+ * The note of an entry in its language. A reason of the module is stored as the key of its text beside the written
+ * note, so every reader gets it in the own language.
+ * @param {import("./card-data.mjs").NotePart[]} parts
+ * @returns {string}
+ */
+export function noteText(parts) {
+  return parts.map(part => (part.key ? t(part.key, part.data) : part.text)).filter(Boolean).join(", ");
 }
 
 /**
@@ -159,7 +172,8 @@ export function whatText(entry) {
  * @returns {string}
  */
 export function describe(entry, byId) {
-  const data = {from: placeName(entry.from), to: placeName(entry.to), what: whatText(entry), note: entry.note ?? "",
+  const note = entry.ref?.why ? noteText(entry.ref.why) : (entry.note ?? "");
+  const data = {from: placeName(entry.from), to: placeName(entry.to), what: whatText(entry), note,
     merchant: entry.ref?.merchant ?? ""};
   if ( entry.kind === "undo" ) {
     const original = byId?.get(entry.undoes);
@@ -183,7 +197,7 @@ export function describe(entry, byId) {
   keys.push(`SLL.Log.${entry.kind}`);
   const key = keys.find(k => game.i18n.has(k) && (typeof foundry.utils.getProperty(game.i18n.translations, k) === "string"));
   const text = key ? t(key, data) : `${data.from} → ${data.to}: ${data.what}`;
-  return (entry.note && !text.includes(entry.note)) ? `${text} (${entry.note})` : text;
+  return (note && !text.includes(note)) ? `${text} (${note})` : text;
 }
 
 /**

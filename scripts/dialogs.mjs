@@ -6,6 +6,7 @@
 import {MODULE_ID, esc, parts, setting, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
 import {coinValueChanges, parseCoins, sortDenominations} from "./coins.mjs";
+import {sharing} from "./rules.mjs";
 
 const {DialogV2} = foundry.applications.api;
 
@@ -196,12 +197,24 @@ export async function editCoinValues() {
  * The form of the split question.
  * @param {{id: string, name: string, img: string}[]} actors
  * @param {boolean} toFund   The rest goes to the party fund
+ * @param {string[]} [ticked]   Who is ticked, everybody by default
  * @returns {string}
  */
-export function splitContent(actors, toFund) {
-  const rows = actors.map(a => `<label class="sll-check"><input type="checkbox" name="ids.${esc(a.id)}" checked>`
+export function splitContent(actors, toFund, ticked=actors.map(a => a.id)) {
+  const rows = actors.map(a => `<label class="sll-check"><input type="checkbox" name="ids.${esc(a.id)}"`
+    + `${ticked.includes(a.id) ? " checked" : ""}>`
     + `<img src="${esc(a.img)}" alt=""> ${esc(a.name)}</label>`).join("");
   return `<p>${esc(t(toFund ? "SLL.Dialog.splitHint" : "SLL.Dialog.splitHintPool"))}</p><div class="sll-check-list">${rows}</div>`;
+}
+
+/**
+ * Who is ticked first when coins are split.
+ * @param {Actor[]} actors
+ * @returns {string[]}
+ */
+export function sharersOf(actors) {
+  return sharing(actors.map(a => a.id), {party: adapter().systemParty().map(a => a.id),
+    played: game.users.filter(u => !u.isGM && u.character).map(u => u.character.id)});
 }
 
 /**
@@ -212,7 +225,7 @@ export function splitContent(actors, toFund) {
 export async function askSplit(actors) {
   const result = await DialogV2.prompt({
     window: {title: t("SLL.Dialog.splitTitle")},
-    content: splitContent(actors, (setting("remainder") === "fund") && parts().fund),
+    content: splitContent(actors, (setting("remainder") === "fund") && parts().fund, sharersOf(actors)),
     rejectClose: false,
     ok: {label: t("SLL.Dialog.split"), callback: (event, button) => formData(button)}
   });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {canonical, hashString, seal, verifyChain} from "../scripts/chain.mjs";
-import {balance, contenders, pickWinner} from "../scripts/rules.mjs";
+import {balance, contenders, pickWinner, sharing} from "../scripts/rules.mjs";
 
 test("the strongest claims contend, passing is no claim", () => {
   assert.deepEqual(contenders({a: "want", b: "need", c: "need", d: "pass"}), {rank: 2, ids: ["b", "c"]});
@@ -41,6 +41,13 @@ test("the balance counts takes and deposits, undone entries count for nothing", 
   ];
   assert.deepEqual(balance(entries), {a: 180, b: 70});
   assert.deepEqual(balance(entries.map(e => ({...e, time: 10})), {since: 20}), {});
+});
+
+test("a split starts with the characters at the table", () => {
+  const ids = ["a", "b", "c"];
+  assert.deepEqual(sharing(ids, {party: [], played: ["b", "x"]}), ["b"]);
+  assert.deepEqual(sharing(ids, {party: ["a"], played: ["b"]}), ["a", "b"]);
+  assert.deepEqual(sharing(ids, {party: [], played: []}), ids);
 });
 
 test("the chain shows a later change", () => {

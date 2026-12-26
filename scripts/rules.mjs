@@ -96,3 +96,19 @@ export function balance(entries, {since=0}={}) {
   }
   return result;
 }
+
+/* -------------------------------------------- */
+
+/**
+ * Who is ticked when coins are split: the system's party and the characters players play right now. Characters that
+ * only belong to a player (an old hero, a companion) can be ticked. Without anybody at the table all are ticked.
+ * @param {string[]} ids            The characters on the list
+ * @param {object} options
+ * @param {string[]} options.party    The system's party
+ * @param {string[]} options.played   The characters chosen by the players
+ * @returns {string[]}
+ */
+export function sharing(ids, {party, played}) {
+  const ticked = ids.filter(id => party.includes(id) || played.includes(id));
+  return ticked.length ? ticked : ids;
+}

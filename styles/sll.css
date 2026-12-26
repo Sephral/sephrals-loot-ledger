@@ -645,13 +645,32 @@
   object-fit: contain;
 }
 
+/* Names wrap between words. A long text pushes the price below it */
+.sll-card li,
+.sll-card p {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.sll-card-entries li {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .sll-card li span {
-  flex: 1;
+  flex: 1 1 9rem;
+  min-width: 0;
 }
 
 .sll-card-entries li small {
   opacity: 0.75;
   white-space: nowrap;
+}
+
+/* The outcome of a draw is a sentence, not a row of columns */
+.sll-card .sll-card-rolls li {
+  display: block;
+  margin: 4px 0;
 }
 
 .sll-card-buttons {

@@ -5,6 +5,7 @@
 
 import {TEMPLATES, parts, setting, t} from "./config.mjs";
 import {adapter} from "./adapters/index.mjs";
+import {sharersOf} from "./dialogs.mjs";
 import {clampShare, offerOf} from "./merchant-logic.mjs";
 import {areaItems} from "./storage.mjs";
 import {report, request} from "./transport.mjs";
@@ -99,7 +100,7 @@ export class MerchantWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.payout ??= on.fund ? "fund" : "split";
     if ( !on.fund ) this.payout = "split";
     const members = this.#members();
-    this.split ??= new Set(members.map(m => m.id));
+    this.split ??= new Set(sharersOf(members));
     this.haggler = members.find(m => m.id === this.haggler)?.id ?? members[0]?.id ?? null;
 
     // Items which are gone from the party inventory drop out of the choice

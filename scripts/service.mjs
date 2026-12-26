@@ -13,7 +13,7 @@ import {applyOperations, applyToActor, isBusy, isOwn, mergeActorUpdates} from ".
 import {balance, pickWinner} from "./rules.mjs";
 import {areaOf, isContained, isLedgerActor, ledgerActor, pendingRequests, storedCoins} from "./storage.mjs";
 import {debugTrace} from "./trace.mjs";
-import {postApproval, postEntries, postOffer, postRolls, resolveCard} from "./chat.mjs";
+import {postApproval, postEntries, postOffer, postRolls, requestText, resolveCard} from "./chat.mjs";
 import {clampRequests} from "./pile-map.mjs";
 import {HAGGLE_LIMIT, clampShare, haggleAdjust, offerOf, splitProceeds} from "./merchant-logic.mjs";
 import {isLootablePile, pileContents, pilesApi} from "./piles.mjs";
@@ -306,6 +306,18 @@ async function addPending(request) {
 }
 
 /**
+ * What a request asks for: the text as the GM reads it, and its parts, so every reader gets it in the own language.
+ * @param {string} key
+ * @param {object} data
+ * @param {number} [coins]   An amount in base units, shown as {what}
+ * @returns {{label: string, said: import("./card-data.mjs").Said}}
+ */
+function asked(key, data, coins) {
+  const said = coins ? {key, data, coins} : {key, data};
+  return {label: requestText({said}), said};
+}
+
+/**
  * Remove an open request.
  * @param {string} id
  * @returns {Promise<object|null>}   The removed request
@@ -377,7 +389,7 @@ const ACTIONS = {
       const {itemId: placed} = await moveItem(item, amount, actor);
       received[actor.id] = (received[actor.id] ?? 0) + info.value;
       log.push({...by(user), kind: "award", from: place("pool"), to: place(actor), item: info, ref: {itemId: placed},
-        note: t(`SLL.Reason.${result.reason}`)});
+        note: {key: `SLL.Reason.${result.reason}`}});
       lines.push({item: info.name, winner: actor.name, reason: result.reason,
         rolls: Object.entries(rolls).map(([id, value]) => ({name: actorById(id)?.name ?? "?", value}))});
     }
@@ -423,7 +435,7 @@ const ACTIONS = {
     await applyOperations(mergeActorUpdates(operations));
     const log = actors.map(actor => ({...by(user), kind: "split", from: place("pool"), to: place(actor), coins: share}));
     if ( toFund ) log.push({...by(user), kind: "move", from: place("pool"), to: place("fund"), coins: toFund,
-      note: t("SLL.Reason.remainder")});
+      note: {key: "SLL.Reason.remainder"}});
     await record(log);
     return ok();
   },
@@ -528,7 +540,7 @@ const ACTIONS = {
     const amount = amountOf(item, quantity);
     if ( !user.isGM && (setting("stashWithdraw") === "approval") ) {
       const request = await addPending({type: "withdraw", user: user.id, payload: {actorId, itemId, quantity: amount},
-        label: t("SLL.Pending.withdraw", {actor: actor.name, what: `${amount}× ${adapter().displayName(item)}`})});
+        ...asked("SLL.Pending.withdraw", {actor: actor.name, what: `${amount}× ${adapter().displayName(item)}`})});
       await postApproval(request);
       return ok({notice: "SLL.Notice.waitingApproval"});
     }
@@ -563,7 +575,7 @@ const ACTIONS = {
     const limit = Math.max(Number(setting("fundLimit")) || 0, 0) * main;
     if ( !user.isGM && (base > limit) ) {
       const request = await addPending({type: "withdrawCoins", user: user.id, payload: {actorId, amount: base, note},
-        label: t("SLL.Pending.withdraw", {actor: actor.name, what: a.formatCoins(base)})});
+        ...asked("SLL.Pending.withdraw", {actor: actor.name}, base)});
       await postApproval(request);
       return ok({notice: "SLL.Notice.waitingApproval"});
     }
@@ -581,7 +593,7 @@ const ACTIONS = {
     if ( setting("giveAcceptance") && !owns(user, to) ) {
       const request = await addPending({type: "offer", user: user.id,
         payload: {fromActorId, itemId, quantity: amount, toActorId},
-        label: t("SLL.Pending.offer", {from: from.name, to: to.name, what: `${amount}× ${adapter().displayName(item)}`})});
+        ...asked("SLL.Pending.offer", {from: from.name, to: to.name, what: `${amount}× ${adapter().displayName(item)}`})});
       await postOffer(request, to);
       return ok({notice: "SLL.Notice.offerSent", data: {name: to.name}});
     }
@@ -598,13 +610,13 @@ const ACTIONS = {
     if ( !owns(user, to) ) return fail("SLL.Error.notYours");
     await takePending(id);
     if ( !accept ) {
-      await resolveCard(id, t("SLL.Card.declined", {name: to?.name ?? "?"}));
+      await resolveCard(id, "SLL.Card.declined", {name: to?.name ?? "?"});
       return ok();
     }
     const giver = game.users.get(request.user) ?? user;
     const item = carriedItem(from, itemId, giver);
     const result = await executeGive(from, item, Math.min(quantity, adapter().quantity(item) || 1), to, giver);
-    await resolveCard(id, t("SLL.Card.accepted", {name: to.name}));
+    await resolveCard(id, "SLL.Card.accepted", {name: to.name});
     return result;
   },
 
@@ -614,7 +626,7 @@ const ACTIONS = {
     if ( !request ) return fail("SLL.Error.requestGone");
     if ( !user.isGM && (request.user !== user.id) ) return fail("SLL.Error.notYours");
     await takePending(id);
-    await resolveCard(id, t("SLL.Card.cancelled"));
+    await resolveCard(id, "SLL.Card.cancelled");
     return ok();
   },
 
@@ -626,7 +638,7 @@ const ACTIONS = {
     await takePending(id);
     const asker = game.users.get(request.user);
     if ( !approve || !asker ) {
-      await resolveCard(id, t("SLL.Card.denied"));
+      await resolveCard(id, "SLL.Card.denied");
       return ok();
     }
     const {actorId, itemId, quantity, amount, note} = request.payload;
@@ -634,9 +646,9 @@ const ACTIONS = {
     if ( !isCharacter(actor) ) return fail("SLL.Error.noCharacter");
     let result;
     if ( request.type === "withdraw" ) result = await executeWithdraw(actor, ledgerItem(itemId, "stash"), quantity, asker,
-      t("SLL.Reason.approved", {name: user.name}));
-    else result = await executeWithdrawCoins(actor, amount, note, asker, t("SLL.Reason.approved", {name: user.name}));
-    await resolveCard(id, t("SLL.Card.approved"));
+      {key: "SLL.Reason.approved", data: {name: user.name}});
+    else result = await executeWithdrawCoins(actor, amount, note, asker, {key: "SLL.Reason.approved", data: {name: user.name}});
+    await resolveCard(id, "SLL.Card.approved");
     return result;
   },
 
@@ -675,7 +687,7 @@ const ACTIONS = {
       for ( const uuid of (source.extras ?? []) ) {
         const item = await fromUuid(uuid);
         if ( item instanceof Item ) {
-          await addCopy(item.toObject(), area, target, log, user, t("SLL.Reason.leftBehind", {name: actor.name}));
+          await addCopy(item.toObject(), area, target, log, user, {key: "SLL.Reason.leftBehind", data: {name: actor.name}});
         }
       }
       // Coins: all of them, coin by coin where the system keeps them separately
@@ -844,7 +856,7 @@ const ACTIONS = {
     const coinArea = loot ? "pool" : (fund ? "fund" : null);
     const a = adapter();
     const target = ledgerActor();
-    const note = table ? t("SLL.Reason.table", {name: String(table)}) : "";
+    const note = table ? {key: "SLL.Reason.table", data: {name: String(table)}} : "";
     const log = [];
     for ( const {uuid, quantity} of (items ?? []) ) {
       const item = await fromUuid(uuid);
@@ -899,7 +911,7 @@ async function moveUnclaimed(user, {all=false}={}) {
     const info = itemInfo(item, amount);
     const {itemId} = await moveItem(item, amount, ledgerActor(), "stash");
     log.push({...by(user), kind: "move", from: place("pool"), to: place("stash"), item: info, ref: {itemId},
-      note: all ? "" : t("SLL.Reason.unclaimed")});
+      note: all ? "" : {key: "SLL.Reason.unclaimed"}});
   }
   return log;
 }
@@ -1025,7 +1037,7 @@ async function executeWithdrawCoins(actor, base, note, user, extra="") {
   await applyOperations(mergeActorUpdates([...await adapter().receiveOps(actor, base),
     {action: "update", documentName: "Actor", updates: [coinsUpdate({fund: coins.fund - base})]}]));
   await record([{...by(user), kind: "withdraw", from: place("fund"), to: place(actor), coins: base,
-    note: [note, extra].filter(Boolean).join(", ")}]);
+    note: [note, extra]}]);
   return ok();
 }
 
@@ -1269,9 +1281,9 @@ Object.assign(ACTIONS, {
     const coinLog = [];
     const ref = {merchant: name};
     const outside = {kind: "outside", name};
-    const note = [t("SLL.Merchant.noteShare", {share: percent, value: a.formatCoins(base)}),
-      check ? t("SLL.Merchant.noteHaggle", {skill: check.skill, adjust: `${(check.adjust > 0) ? "+" : ""}${check.adjust}`}) : ""]
-      .filter(Boolean).join(", ");
+    const note = [{key: "SLL.Merchant.noteShare", data: {share: percent, value: a.formatCoins(base)}},
+      check ? {key: "SLL.Merchant.noteHaggle",
+        data: {skill: check.skill, adjust: `${(check.adjust > 0) ? "+" : ""}${check.adjust}`}} : ""];
     if ( payout === "split" ) {
       const actors = (actorIds ?? []).map(actorById).filter(isCharacter);
       if ( !actors.length ) return fail("SLL.Error.noCharacter");

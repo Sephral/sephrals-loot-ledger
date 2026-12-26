@@ -7,6 +7,7 @@
 
 import {MODULE_ID, esc, flag, setting, t} from "./config.mjs";
 import {describe, entries} from "./ledger.mjs";
+import {entriesData, sayIt} from "./card-data.mjs";
 import {adapter} from "./adapters/index.mjs";
 import {report, request} from "./transport.mjs";
 
@@ -41,7 +42,9 @@ async function postCard(body, {whisper=null, flags={}}={}) {
 export async function postEntries(list) {
   const mode = setting("chatCards");
   if ( (mode === "off") || !list.length ) return;
-  await postCard(entriesBody(list, new Map(entries().map(e => [e.id, e]))), {whisper: (mode === "gm") ? gmIds() : null});
+  const byId = new Map(entries().map(e => [e.id, e]));
+  await postCard(entriesBody(list, byId), {whisper: (mode === "gm") ? gmIds() : null,
+    flags: {about: {body: "entries", ...entriesData(list, byId)}}});
 }
 
 /**
@@ -53,9 +56,10 @@ export async function postEntries(list) {
 export function entriesBody(list, byId) {
   const a = adapter();
   const items = list.map(e => {
-    const value = (e.item?.value ?? 0) + (e.coins ?? 0);
+    // An entry of coins alone names its amount in the sentence
+    const value = e.item ? (e.item.value ?? 0) + (e.coins ?? 0) : 0;
     const img = e.item?.img ? `<img src="${esc(e.item.img)}" alt="">` : `<i class="fa-solid fa-coins" inert></i>`;
-    return `<li>${img}<span>${esc(describe(e, byId))}</span>${value ? `<small>${esc(a.formatCoins(value))}</small>` : ""}</li>`;
+    return `<li>${img}<span>${esc(describe(e, byId).replaceAll("× ", "×\u00a0"))}</span>${value ? `<small>${esc(a.formatCoins(value).replaceAll(" ", "\u00a0"))}</small>` : ""}</li>`;
   }).join("");
   return `<ul class="sll-card-entries">${items}</ul>`;
 }
@@ -67,7 +71,9 @@ export function entriesBody(list, byId) {
 export async function postRolls(lines) {
   const mode = setting("chatCards");
   if ( (mode === "off") || !lines.length || !lines.some(l => l.rolls.length) ) return;
-  await postCard(rollsBody(lines), {whisper: (mode === "gm") ? gmIds() : null});
+  const about = {body: "rolls", lines: lines.filter(l => l.rolls.length)
+    .map(({item, winner, rolls}) => ({item, winner, rolls: rolls.map(({name, value}) => ({name, value}))}))};
+  await postCard(rollsBody(lines), {whisper: (mode === "gm") ? gmIds() : null, flags: {about}});
 }
 
 /**
@@ -89,17 +95,18 @@ export function rollsBody(lines) {
  */
 export async function postApproval(pending) {
   const asker = game.users.get(pending.user)?.name ?? "?";
-  await postCard(approvalBody(pending, asker), {whisper: gmIds(), flags: {pending: pending.id, kind: "approval"}});
+  await postCard(approvalBody(pending, asker), {whisper: gmIds(),
+    flags: {pending: pending.id, kind: "approval", about: {body: "approval", said: pending.said ?? null, asker}}});
 }
 
 /**
  * The body of an approval card.
- * @param {{id: string, label: string}} pending
+ * @param {{id: string, label: string, said?: object}} pending
  * @param {string} asker   Name of the user who asked
  * @returns {string}
  */
 export function approvalBody(pending, asker) {
-  return `<p>${esc(t("SLL.Card.approval", {user: asker}))}</p><p><strong>${esc(pending.label)}</strong></p>`
+  return `<p>${esc(t("SLL.Card.approval", {user: asker}))}</p><p><strong>${esc(requestText(pending))}</strong></p>`
     + buttons(pending.id, "approval");
 }
 
@@ -111,16 +118,43 @@ export function approvalBody(pending, asker) {
 export async function postOffer(pending, to) {
   const owners = game.users.filter(u => !u.isGM && to.testUserPermission(u, "OWNER")).map(u => u.id);
   const whisper = [...new Set([...owners, pending.user, ...gmIds()])];
-  await postCard(offerBody(pending), {whisper, flags: {pending: pending.id, kind: "offer", to: to.id}});
+  await postCard(offerBody(pending), {whisper,
+    flags: {pending: pending.id, kind: "offer", to: to.id, about: {body: "offer", said: pending.said ?? null}}});
 }
 
 /**
  * The body of an offer card.
- * @param {{id: string, label: string}} pending
+ * @param {{id: string, label: string, said?: object}} pending
  * @returns {string}
  */
 export function offerBody(pending) {
-  return `<p><strong>${esc(pending.label)}</strong></p>${buttons(pending.id, "offer")}`;
+  return `<p><strong>${esc(requestText(pending))}</strong></p>${buttons(pending.id, "offer")}`;
+}
+
+/**
+ * What an open request asks for, in the language of this client.
+ * @param {{label: string, said?: object}} pending
+ * @returns {string}
+ */
+export function requestText(pending) {
+  return sayIt(pending.said, t, base => adapter().formatCoins(base), pending.label);
+}
+
+/**
+ * The body of a stored card in the language of this client, or null for cards written before the data was stored.
+ * @param {ChatMessage} message
+ * @returns {string|null}
+ */
+export function ownBody(message) {
+  const about = flag(message, "about");
+  const pending = {id: flag(message, "pending"), said: about?.said};
+  switch ( about?.body ) {
+    case "entries": return entriesBody(about.entries, new Map(Object.entries(about.undone ?? {})));
+    case "rolls": return rollsBody(about.lines);
+    case "approval": return about.said ? approvalBody(pending, about.asker) : null;
+    case "offer": return about.said ? offerBody(pending) : null;
+    default: return null;
+  }
 }
 
 /**
@@ -149,19 +183,20 @@ function buttons(id, kind) {
 /**
  * Mark the card of a request as answered.
  * @param {string} id
- * @param {string} text
+ * @param {string} key      The text of the outcome
+ * @param {object} [data]
  */
-export async function resolveCard(id, text) {
+export async function resolveCard(id, key, data) {
   for ( const message of game.messages.filter(m => flag(m, "pending") === id) ) {
-    await message.update({[`flags.${MODULE_ID}.resolved`]: text});
+    await message.update({[`flags.${MODULE_ID}`]: {resolved: t(key, data), outcome: {key, data: data ?? {}}}});
   }
 }
 
 /* -------------------------------------------- */
 
 /**
- * Hook "renderChatMessageHTML": wire the answer buttons, hide them from users who may not answer, and show the outcome
- * of answered requests.
+ * Hook "renderChatMessageHTML": write the card in the language of its reader, wire the answer buttons, hide them from
+ * users who may not answer, and show the outcome of answered requests.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
@@ -170,9 +205,18 @@ export function onRenderChatMessage(message, html) {
   const element = (html instanceof HTMLElement) ? html : html?.[0];
   if ( !element ) return;
   element.classList.add("sll-message");
+  const card = element.querySelector(".sll-card");
+  const own = card ? ownBody(message) : null;
+  if ( own !== null ) {
+    card.innerHTML = own;
+    const sender = element.querySelector(".message-sender");
+    if ( sender && !sender.children.length && (sender.textContent.trim() === message.speaker?.alias) ) {
+      sender.textContent = t("SLL.Card.speaker");
+    }
+  }
   const box = element.querySelector(".sll-card-buttons");
   if ( !box ) return;
-  const resolved = flag(message, "resolved");
+  const resolved = sayIt(flag(message, "outcome"), t, String, flag(message, "resolved"));
   if ( resolved ) {
     box.outerHTML = `<p class="sll-card-resolved">${esc(resolved)}</p>`;
     return;
